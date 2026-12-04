@@ -11,8 +11,9 @@
  *     "2026-12-04": {
  *       date, prayed, prayedAt,
  *       moments: [{ id, who, text, kind: "space" | "guarded", at }],
+ *       work: [{ id, title, context, verse, theme, at }],  // work events and their verse
  *       reflection: { safety, closed, melody },
- *       removed: ["moment-id", ...],   // moments you removed (so sync removes them everywhere)
+ *       removed: ["moment-id", ...],   // moments and work events you removed (so sync removes them everywhere)
  *       changed: { prayed, safety, closed, melody },  // when each was last set (for sync)
  *       sample?: true                  // only on the seeded example day
  *     }
@@ -54,6 +55,7 @@ function blankDay(date) {
     prayed: false,
     prayedAt: null,
     moments: [],
+    work: [],
     reflection: Object.fromEntries(EVENING_PROMPTS.map((p) => [p.key, ''])),
     removed: [],
     changed: Object.fromEntries(FIELDS.map((f) => [f, 0])),
@@ -74,6 +76,18 @@ function cleanDay(date, raw = {}) {
           text: m.text,
           kind: m.kind === 'guarded' ? 'guarded' : 'space',
           at: m.at || new Date(`${date}T12:00:00`).toISOString(),
+        }))
+    : [];
+  day.work = Array.isArray(raw.work)
+    ? raw.work
+        .filter((w) => w && typeof w.title === 'string')
+        .map((w) => ({
+          id: String(w.id || uid()),
+          title: w.title,
+          context: typeof w.context === 'string' ? w.context : '',
+          verse: String(w.verse || ''),
+          theme: String(w.theme || ''),
+          at: w.at || new Date(`${date}T12:00:00`).toISOString(),
         }))
     : [];
   for (const { key } of EVENING_PROMPTS) {
@@ -129,9 +143,20 @@ function ensureDay(date) {
   return state.days[date];
 }
 
+/** Combine two lists by id, leaving out removed ids. Returns { list, added }. */
+function unionById(mine, theirs, removed) {
+  const mineIds = new Set(mine.map((x) => x.id));
+  const byId = new Map();
+  for (const x of [...mine, ...theirs]) {
+    if (!removed.has(x.id) && !byId.has(x.id)) byId.set(x.id, x);
+  }
+  const added = theirs.filter((x) => !mineIds.has(x.id) && !removed.has(x.id)).length;
+  return { list: [...byId.values()].sort((a, b) => a.at.localeCompare(b.at)), added };
+}
+
 /**
  * Combine another copy of a day into `mine` without losing anything:
- * moments from both (minus any removed on either side), and for "prayed"
+ * moments and work events from both (minus any removed on either side), and for "prayed"
  * and each evening answer, whichever was set most recently.
  * Copies from before sync existed have no times; their answers are combined.
  * Returns { changed, added } (added = new moments).
@@ -139,14 +164,12 @@ function ensureDay(date) {
 function mergeDay(mine, theirs) {
   const before = JSON.stringify(mine);
   const removed = new Set([...mine.removed, ...theirs.removed]);
-  const mineIds = new Set(mine.moments.map((m) => m.id));
-  const byId = new Map();
-  for (const m of [...mine.moments, ...theirs.moments]) {
-    if (!removed.has(m.id) && !byId.has(m.id)) byId.set(m.id, m);
-  }
-  const added = theirs.moments.filter((m) => !mineIds.has(m.id) && !removed.has(m.id)).length;
-  mine.moments = [...byId.values()].sort((a, b) => a.at.localeCompare(b.at));
+  const moments = unionById(mine.moments, theirs.moments, removed);
+  const work = unionById(mine.work, theirs.work, removed);
+  mine.moments = moments.list;
+  mine.work = work.list;
   mine.removed = [...removed];
+  const added = moments.added + work.added;
 
   const mp = mine.changed.prayed;
   const tp = theirs.changed.prayed;
@@ -188,7 +211,7 @@ export function getDay(date) {
 }
 
 export function hasContent(day) {
-  return day.prayed || day.moments.length > 0 || Object.values(day.reflection).some((v) => v.trim());
+  return day.prayed || day.moments.length > 0 || day.work.length > 0 || Object.values(day.reflection).some((v) => v.trim());
 }
 
 /** All days with something in them, newest first. */
@@ -269,6 +292,48 @@ export function removeMoment(date, id) {
   day.moments = day.moments.filter((m) => m.id !== id);
   if (!day.removed.includes(id)) day.removed.push(id);
   save();
+}
+
+/** Add a work event with the verse chosen for it. Returns the new event. */
+export function addWork(date, { title, context, verse, theme, id }) {
+  const event = {
+    id: id || uid(),
+    title: title.trim(),
+    context: (context || '').trim(),
+    verse,
+    theme,
+    at: new Date().toISOString(),
+  };
+  ensureDay(date).work.push(event);
+  save();
+  return event;
+}
+
+/** Swap the verse on a work event ("Show another verse"). */
+export function setWorkVerse(date, id, verse) {
+  const event = state.days[date]?.work.find((w) => w.id === id);
+  if (!event || event.verse === verse) return;
+  event.verse = verse;
+  save();
+}
+
+export function removeWork(date, id) {
+  const day = state.days[date];
+  if (!day) return;
+  day.work = day.work.filter((w) => w.id !== id);
+  if (!day.removed.includes(id)) day.removed.push(id);
+  save();
+}
+
+/** Recent work events, newest first, as [{ date, ...event }]. */
+export function listWork(limit = Infinity) {
+  const all = [];
+  for (const day of Object.values(state.days)) for (const w of day.work) all.push({ date: day.date, ...w });
+  return all.sort((a, b) => b.at.localeCompare(a.at)).slice(0, limit);
+}
+
+export function newId() {
+  return uid();
 }
 
 export function setReflection(date, field, value) {

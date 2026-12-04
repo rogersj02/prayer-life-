@@ -9,6 +9,7 @@ A small, calm prayer companion for living out one daily prayer in how you treat 
 
 - **Morning**: pray the prayer, tap *Prayed it*, and read today's question.
 - **Today**: an anchor verse, plus quick notes on moments with your wife, boys, family, team, friends, church or anyone else.
+- **Work**: open a work event (a meeting, a hard conversation, a decision), add some context if you like, and get a Bible verse about God at work in it, with a short note on why it fits. Tap “Show another verse” for a different one. Past work events are listed there and in the Journal.
 - **Evening**: three short reflection prompts that save as you type.
 - **Journal**: past days, search, filter by person, backup (export/import), reminder and settings.
 
@@ -87,7 +88,7 @@ On first launch the app adds one example day (yesterday, marked **Sample**) so y
 The Morning screen counts mornings gently: "3 mornings in a row" or "You've prayed this on 12 mornings. Today is new." It never mentions a missed day or a broken streak.
 
 ## Customise
-All the words are in `js/content.js`: the prayer, questions, verses, people chips and evening prompts. Colours and fonts are CSS variables at the top of `css/styles.css`.
+All the words are in `js/content.js`: the prayer, questions, verses, people chips and evening prompts. The Work verses live in `js/verses.js`: 60 NIV verses grouped by theme (hard conversations, pressure, mistakes, integrity, decisions, change, provision, weariness, good news, leading others, the work itself). Each theme has a list of words; the app picks the theme whose words appear most in your event and context. It all runs on the phone, so nothing you write is sent anywhere to choose a verse. Colours and fonts are CSS variables at the top of `css/styles.css`.
 
 **After changing any file, bump `VERSION` in `sw.js`** (for example to `'v2'`) so installed copies pick up the update. The app refreshes in the background and shows the new version the next time it opens.
 
@@ -100,6 +101,7 @@ sw.js                   Service worker: offline cache and notification taps
 css/styles.css          All styles, with light and dark mode and reduced motion
 js/app.js               Starts the app and switches screens (#pray, #carry, #reflect, #journal)
 js/content.js           Prayer, questions, verses, prompts
+js/verses.js            Work verse library and matcher
 js/store.js             Saved data (localStorage), rhythm, sample day, import/export JSON, merging
 js/crypto.js            Passphrase → key, and encrypt/decrypt (Web Crypto)
 js/sync.js              Cloud sync: download, merge, upload
@@ -108,7 +110,7 @@ package.json            Lists what the sync function needs on Netlify
 js/export.js            Markdown export
 js/reminders.js         Notification support checks and the .ics calendar reminder
 js/dates.js, js/dom.js  Small helpers
-js/views/*.js           One file per screen (morning, today, evening, journal, settings, cloud)
+js/views/*.js           One file per screen (morning, today, work, evening, journal, settings, cloud)
 icons/                  App icons (SVG source and PNGs)
 ```
 

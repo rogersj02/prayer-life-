@@ -9,6 +9,7 @@ import { formatDay, relativeDay } from '../dates.js';
 import { listDays, peopleInJournal } from '../store.js';
 import { esc, $ } from '../dom.js';
 import { momentItem } from './today.js';
+import { workCard } from './work.js';
 import { renderSettings } from './settings.js';
 
 export const title = 'Journal';
@@ -68,9 +69,9 @@ function renderDays(root) {
 
   const shown = all
     .map((day) => {
-      // With a person filter, show only that person's moments on each day.
-      const moments = filters.person ? day.moments.filter((m) => m.who === filters.person) : day.moments;
-      return { ...day, moments };
+      // With a person filter, show only that person's moments on each day (work events are left out).
+      if (!filters.person) return day;
+      return { ...day, moments: day.moments.filter((m) => m.who === filters.person), work: [] };
     })
     .filter((day) => !filters.person || day.moments.length)
     .filter((day) => !q || searchText(day).includes(q));
@@ -81,7 +82,7 @@ function renderDays(root) {
     : '';
 
   if (!all.length) {
-    box.innerHTML = `<p class="empty card">Your days will gather here: prayers, moments and evening reflections.</p>`;
+    box.innerHTML = `<p class="empty card">Your days will gather here: prayers, moments, work events and evening reflections.</p>`;
     return;
   }
   if (!shown.length) {
@@ -98,6 +99,7 @@ function searchText(day) {
     formatDay(day.date),
     relativeDay(day.date),
     ...day.moments.flatMap((m) => [m.who, m.text]),
+    ...day.work.flatMap((w) => [w.title, w.context, w.verse, 'work']),
     ...Object.values(day.reflection),
   ].join(' \n ').toLowerCase();
 }
@@ -115,6 +117,8 @@ function dayCard(day) {
         </p>
       </header>
       ${day.moments.length ? `<ul class="moment-list">${day.moments.map((m) => momentItem(m)).join('')}</ul>` : ''}
+      ${day.work.length ? `
+        <div class="work-list">${day.work.map((w) => workCard({ ...w, date: day.date }, { showDay: false })).join('')}</div>` : ''}
       ${reflections.length ? `
         <dl class="reflections">
           ${reflections.map((p) => `<dt>${esc(p.label)}</dt><dd>${esc(day.reflection[p.key])}</dd>`).join('')}

@@ -1,20 +1,21 @@
 /**
  * app.js
- * Starts the app: picks a screen from the URL (#pray, #carry, #reflect,
- * #journal), draws it, keeps the tab bar in step, and registers the
+ * Starts the app: picks a screen from the URL (#pray, #carry, #work,
+ * #reflect, #journal), draws it, keeps the tab bar in step, and registers the
  * service worker for offline use.
  */
 
 import * as morning from './views/morning.js';
 import * as today from './views/today.js';
 import * as evening from './views/evening.js';
+import * as work from './views/work.js';
 import * as journal from './views/journal.js';
 import { seedSampleIfNeeded } from './store.js';
 import { scheduleReminder } from './reminders.js';
 import { startSync } from './sync.js';
 import { dayKey } from './dates.js';
 
-const ROUTES = { pray: morning, carry: today, reflect: evening, journal };
+const ROUTES = { pray: morning, carry: today, work, reflect: evening, journal };
 const main = document.getElementById('main');
 let currentDay = dayKey();
 let firstRender = true;

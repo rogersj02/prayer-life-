@@ -1,0 +1,154 @@
+/**
+ * views/work.js — Work
+ * Open a work event (a meeting, a hard conversation, a decision), add some
+ * context if you like, and get a verse about God at work in it.
+ * The verse is chosen on this device from the library in verses.js.
+ */
+
+import { dayKey, formatTime, relativeDay } from '../dates.js';
+import { addWork, listWork, newId, removeWork, setWorkVerse } from '../store.js';
+import { analyse, nextVerse, pickVerse, themeByKey, verseText } from '../verses.js';
+import { esc, $, flash } from '../dom.js';
+
+export const title = 'Work';
+
+const SHOWN = 30;   // how many past events to list here (the Journal has them all)
+let openId = null;  // the event to show open (the one just added)
+
+export function render(root) {
+  root.innerHTML = `
+    <header class="screen-head">
+      <p class="eyebrow">God is already at work</p>
+      <h1 class="screen-title" tabindex="-1">Work</h1>
+      <p class="lede">Open what’s ahead of you at work and find a verse to carry into it.</p>
+    </header>
+
+    <form class="card work-form" id="work-form" novalidate>
+      <h2 class="card-label">Open a work event</h2>
+      <div class="field">
+        <label for="work-title">What’s happening?</label>
+        <input id="work-title" name="title" type="text" maxlength="120" autocomplete="off"
+               placeholder="e.g. Budget meeting with finance" aria-describedby="work-error">
+        <p class="field-error" id="work-error" aria-live="polite"></p>
+      </div>
+      <div class="field">
+        <label for="work-context">Context <span class="muted">(optional)</span></label>
+        <textarea id="work-context" name="context" rows="3" maxlength="1000"
+                  placeholder="How you feel, who’s involved, what’s at stake" aria-describedby="work-hint"></textarea>
+        <p class="muted small" id="work-hint">The more you say, the better the verse fits. It stays in your journal.</p>
+      </div>
+      <button type="submit" class="btn btn-primary btn-wide">Find a verse</button>
+      <p class="status" id="work-status" role="status"></p>
+    </form>
+
+    <section aria-labelledby="work-list-label">
+      <h2 class="section-label" id="work-list-label">Work events</h2>
+      <div id="work-list"></div>
+    </section>
+  `;
+
+  renderList(root);
+  wireForm(root);
+}
+
+function renderList(root) {
+  const box = $('#work-list', root);
+  const events = listWork(SHOWN);
+  if (!events.length) {
+    box.innerHTML = `<p class="empty card">Nothing yet. Before your next meeting, open it here.</p>`;
+    return;
+  }
+  box.innerHTML = events.map((e) => workCard(e, { open: e.id === openId, editable: true })).join('');
+
+  box.querySelectorAll('[data-another]').forEach((btn) =>
+    btn.addEventListener('click', () => {
+      const event = events.find((e) => e.id === btn.dataset.another);
+      setWorkVerse(event.date, event.id, nextVerse(event.theme, event.verse));
+      openId = event.id;
+      renderList(root);
+      $(`[data-verse-for="${CSS.escape(event.id)}"]`, root)?.focus();
+    }));
+
+  box.querySelectorAll('[data-remove-work]').forEach((btn) =>
+    btn.addEventListener('click', () => {
+      const event = events.find((e) => e.id === btn.dataset.removeWork);
+      removeWork(event.date, event.id);
+      renderList(root);
+      flash($('#work-status', root), 'Work event removed.');
+      $('#work-title', root).focus();
+    }));
+}
+
+/** Why this verse: which theme it matched and the words that showed it. */
+export function whyNote(event) {
+  const theme = themeByKey(event.theme);
+  const { theme: found, matched } = analyse(`${event.title} ${event.context}`);
+  if (found.key !== theme.key || !matched.length) return theme.note;
+  const words = matched.slice(0, 2).map((w) => `“${w}”`).join(' and ');
+  return `This sounds like ${theme.label} (you mentioned ${words}). ${theme.note}`;
+}
+
+/**
+ * One work event as an openable card (also used by the journal).
+ * @param {object} e  the event, with `date`
+ * @param {{open?: boolean, editable?: boolean, showDay?: boolean}} options
+ */
+export function workCard(e, { open = false, editable = false, showDay = true } = {}) {
+  const when = showDay ? `${relativeDay(e.date)}, ${formatTime(e.at)}` : formatTime(e.at);
+  return `
+    <details class="card work-event" ${open ? 'open' : ''}>
+      <summary>
+        <span class="work-title">${esc(e.title)}</span>
+        <span class="muted small"><time datetime="${esc(e.at)}">${esc(when)}</time> · ${esc(e.verse)}</span>
+      </summary>
+      ${e.context ? `<p class="work-context">${esc(e.context)}</p>` : ''}
+      <figure class="verse work-verse" tabindex="-1" data-verse-for="${esc(e.id)}">
+        <blockquote><p>${esc(verseText(e.verse))}</p></blockquote>
+        <figcaption>${esc(e.verse)} <span class="muted">(NIV)</span></figcaption>
+      </figure>
+      <p class="work-why">${esc(whyNote(e))}</p>
+      ${editable ? `
+      <div class="button-row">
+        <button type="button" class="btn btn-quiet" data-another="${esc(e.id)}">Show another verse</button>
+        <button type="button" class="btn btn-quiet" data-remove-work="${esc(e.id)}"
+                aria-label="Remove work event: ${esc(e.title)}">Remove</button>
+      </div>` : ''}
+    </details>`;
+}
+
+function wireForm(root) {
+  const form = $('#work-form', root);
+  const titleInput = $('#work-title', root);
+  const context = $('#work-context', root);
+  const error = $('#work-error', root);
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const text = titleInput.value.trim();
+    if (!text) {
+      error.textContent = 'Name the meeting, conversation or decision.';
+      titleInput.setAttribute('aria-invalid', 'true');
+      titleInput.focus();
+      return;
+    }
+    const id = newId();
+    const pick = pickVerse(`${text} ${context.value}`, id);
+    addWork(dayKey(), { id, title: text, context: context.value, verse: pick.ref, theme: pick.theme });
+    openId = id;
+    form.reset();
+    titleInput.removeAttribute('aria-invalid');
+    error.textContent = '';
+    renderList(root);
+    flash($('#work-status', root), 'Saved. Here’s a verse for it.');
+    const verse = $(`[data-verse-for="${CSS.escape(id)}"]`, root);
+    verse?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    verse?.focus({ preventScroll: true });
+  });
+
+  titleInput.addEventListener('input', () => {
+    if (titleInput.value.trim()) {
+      error.textContent = '';
+      titleInput.removeAttribute('aria-invalid');
+    }
+  });
+}

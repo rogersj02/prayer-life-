@@ -7,6 +7,7 @@
 import { listDays } from './store.js';
 import { EVENING_PROMPTS, MOMENT_KINDS, PRAYER } from './content.js';
 import { formatDay, formatTime } from './dates.js';
+import { verseText } from './verses.js';
 
 export function exportMarkdown() {
   const out = ['# Safe and Seen: Journal', '', `> ${PRAYER.stanzas.join(' ')}`, `> (${PRAYER.source})`, ''];
@@ -21,6 +22,15 @@ export function exportMarkdown() {
       out.push('### Moments', '');
       for (const m of day.moments) {
         out.push(`- ${formatTime(m.at)}, **${m.who}**: ${m.text} _(${MOMENT_KINDS[m.kind].short.toLowerCase()})_`);
+      }
+      out.push('');
+    }
+
+    if (day.work.length) {
+      out.push('### Work', '');
+      for (const w of day.work) {
+        out.push(`- ${formatTime(w.at)}, **${w.title}**${w.context ? `: ${w.context.replace(/\s+/g, ' ')}` : ''}`);
+        if (w.verse) out.push(`  > ${verseText(w.verse)} (${w.verse}, NIV)`);
       }
       out.push('');
     }
