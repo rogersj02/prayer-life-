@@ -140,13 +140,17 @@ export function listDays() {
     .sort((a, b) => b.date.localeCompare(a.date));
 }
 
-/** People chips in display order: Wife, Boys, Team, custom names…, Other. */
+/** People chips in display order: Wife, Boys, Team, Friends, custom names…, Other. */
 export function allPeople() {
-  return [...DEFAULT_PEOPLE, ...state.people, OTHER_PERSON];
+  // Skip a custom name that is now built in (e.g. someone added "Friends" before it was a chip).
+  const builtIn = [...DEFAULT_PEOPLE, OTHER_PERSON].map((p) => p.toLowerCase());
+  const custom = state.people.filter((p) => !builtIn.includes(p.toLowerCase()));
+  return [...DEFAULT_PEOPLE, ...custom, OTHER_PERSON];
 }
 
 export function customPeople() {
-  return [...state.people];
+  const builtIn = [...DEFAULT_PEOPLE, OTHER_PERSON].map((p) => p.toLowerCase());
+  return state.people.filter((p) => !builtIn.includes(p.toLowerCase()));
 }
 
 /** Everyone who appears in at least one moment (for the journal filter). */
