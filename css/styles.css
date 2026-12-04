@@ -427,6 +427,14 @@ fieldset { border: 0; padding: 0; margin: 0 0 1.1rem; min-width: 0; }
 .tabbar a[aria-current='page'] { color: var(--peach-ink); }
 .tabbar a[aria-current='page'] svg { stroke-width: 2; }
 
+/* When a host badge (e.g. "Powered by Netlify") sits in the bottom-right
+   corner, raise the tabs above it so every tab stays tappable. */
+body.has-host-badge { --host-badge-h: 64px; }
+body.has-host-badge .tabbar { padding-bottom: max(var(--host-badge-h), env(safe-area-inset-bottom)); }
+body.has-host-badge .screen {
+  padding-bottom: calc(var(--tabbar-h) + max(var(--host-badge-h), env(safe-area-inset-bottom)) + 2rem);
+}
+
 /* ---------- 8. Utilities ---------- */
 .visually-hidden {
   position: absolute !important;

@@ -61,8 +61,20 @@ function checkNewDay() {
   }
 }
 
+/**
+ * Some free hosts (Netlify) add a small badge fixed to the bottom-right
+ * corner. When it's present, tag the page so the tab bar can sit above it
+ * instead of being covered.
+ */
+function watchHostBadge() {
+  const update = () => document.body.classList.toggle('has-host-badge', Boolean(document.getElementById('nl-badge-frame')));
+  update();
+  new MutationObserver(update).observe(document.body, { childList: true });
+}
+
 seedSampleIfNeeded();
 show();
+watchHostBadge();
 scheduleReminder();
 
 window.addEventListener('hashchange', show);
