@@ -140,7 +140,7 @@ export function listDays() {
     .sort((a, b) => b.date.localeCompare(a.date));
 }
 
-/** People chips in display order: Wife, Boys, Team, Friends, custom names…, Other. */
+/** People chips in display order: Wife, Boys, Family, Team, Friends, custom names…, Other. */
 export function allPeople() {
   // Skip a custom name that is now built in (e.g. someone added "Friends" before it was a chip).
   const builtIn = [...DEFAULT_PEOPLE, OTHER_PERSON].map((p) => p.toLowerCase());

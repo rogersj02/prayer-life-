@@ -45,7 +45,7 @@ export const VERSES = [
 ];
 
 /** The built-in people chips. Custom names are added between these and Other. */
-export const DEFAULT_PEOPLE = ['Wife', 'Boys', 'Team', 'Friends'];
+export const DEFAULT_PEOPLE = ['Wife', 'Boys', 'Family', 'Team', 'Friends'];
 export const OTHER_PERSON = 'Other';
 
 /** How a moment went. Worded to describe, never to judge. */
