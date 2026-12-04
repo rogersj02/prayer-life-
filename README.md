@@ -8,7 +8,7 @@ A small, calm prayer companion for living out one daily prayer in how you treat 
 > (Yielding Prayer, Lectio 365, "Safe and Seen")
 
 - **Morning**: pray the prayer, tap *Prayed it*, and read today's question.
-- **Today**: an anchor verse, plus quick notes on moments with your wife, boys, family, team, friends or anyone else.
+- **Today**: an anchor verse, plus quick notes on moments with your wife, boys, family, team, friends, church or anyone else.
 - **Evening**: three short reflection prompts that save as you type.
 - **Journal**: past days, search, filter by person, backup (export/import), reminder and settings.
 
