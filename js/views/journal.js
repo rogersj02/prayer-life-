@@ -1,0 +1,123 @@
+/**
+ * views/journal.js — Journal
+ * Past days, newest first, with search and a filter by person.
+ * The "Keep" settings (backup, reminder, names, sample data) sit below.
+ */
+
+import { EVENING_PROMPTS } from '../content.js';
+import { formatDay, relativeDay } from '../dates.js';
+import { listDays, peopleInJournal } from '../store.js';
+import { esc, $ } from '../dom.js';
+import { momentItem } from './today.js';
+import { renderSettings } from './settings.js';
+
+export const title = 'Journal';
+
+// Keep search and filter while the app is open.
+const filters = { query: '', person: '' };
+
+export function render(root) {
+  root.innerHTML = `
+    <header class="screen-head">
+      <h1 class="screen-title" tabindex="-1">Journal</h1>
+    </header>
+
+    <div class="journal-tools" role="search">
+      <div class="field">
+        <label for="journal-search">Search</label>
+        <input id="journal-search" type="search" placeholder="Words, names, dates…" autocomplete="off"
+               value="${esc(filters.query)}">
+      </div>
+      <div class="field">
+        <label for="journal-person">Person</label>
+        <select id="journal-person"></select>
+      </div>
+    </div>
+    <p class="muted result-count" id="journal-count" role="status"></p>
+    <div id="journal-days"></div>
+
+    <div id="settings"></div>
+  `;
+
+  const search = $('#journal-search', root);
+  const person = $('#journal-person', root);
+
+  const people = peopleInJournal();
+  if (filters.person && !people.includes(filters.person)) filters.person = '';
+  person.innerHTML = `<option value="">Everyone</option>` +
+    people.map((p) => `<option ${p === filters.person ? 'selected' : ''}>${esc(p)}</option>`).join('');
+
+  search.addEventListener('input', () => {
+    filters.query = search.value;
+    renderDays(root);
+  });
+  person.addEventListener('change', () => {
+    filters.person = person.value;
+    renderDays(root);
+  });
+
+  renderDays(root);
+  // Settings can change the journal (import, clearing samples): re-render it all.
+  renderSettings($('#settings', root), () => render(root));
+}
+
+function renderDays(root) {
+  const box = $('#journal-days', root);
+  const all = listDays();
+  const q = filters.query.trim().toLowerCase();
+
+  const shown = all
+    .map((day) => {
+      // With a person filter, show only that person's moments on each day.
+      const moments = filters.person ? day.moments.filter((m) => m.who === filters.person) : day.moments;
+      return { ...day, moments };
+    })
+    .filter((day) => !filters.person || day.moments.length)
+    .filter((day) => !q || searchText(day).includes(q));
+
+  const count = $('#journal-count', root);
+  count.textContent = filters.query || filters.person
+    ? `${shown.length} of ${all.length} day${all.length === 1 ? '' : 's'}`
+    : '';
+
+  if (!all.length) {
+    box.innerHTML = `<p class="empty card">Your days will gather here: prayers, moments and evening reflections.</p>`;
+    return;
+  }
+  if (!shown.length) {
+    box.innerHTML = `<p class="empty card">Nothing matches. Try another word or person.</p>`;
+    return;
+  }
+  box.innerHTML = shown.map(dayCard).join('');
+}
+
+/** Everything searchable about a day, lowercased. */
+function searchText(day) {
+  return [
+    day.date,
+    formatDay(day.date),
+    relativeDay(day.date),
+    ...day.moments.flatMap((m) => [m.who, m.text]),
+    ...Object.values(day.reflection),
+  ].join(' \n ').toLowerCase();
+}
+
+function dayCard(day) {
+  const reflections = EVENING_PROMPTS.filter((p) => day.reflection[p.key].trim());
+  return `
+    <article class="card day" aria-labelledby="day-${day.date}">
+      <header class="day-head">
+        <h2 id="day-${day.date}" class="day-title">${esc(relativeDay(day.date))}</h2>
+        ${relativeDay(day.date) !== formatDay(day.date) ? `<p class="muted">${esc(formatDay(day.date))}</p>` : ''}
+        <p class="day-badges">
+          ${day.prayed ? '<span class="tag tag-prayed">Prayed</span>' : ''}
+          ${day.sample ? '<span class="tag tag-sample">Sample</span>' : ''}
+        </p>
+      </header>
+      ${day.moments.length ? `<ul class="moment-list">${day.moments.map((m) => momentItem(m)).join('')}</ul>` : ''}
+      ${reflections.length ? `
+        <dl class="reflections">
+          ${reflections.map((p) => `<dt>${esc(p.label)}</dt><dd>${esc(day.reflection[p.key])}</dd>`).join('')}
+        </dl>` : ''}
+    </article>`;
+}

@@ -1,0 +1,181 @@
+/**
+ * views/today.js — Today (Carry)
+ * The day's anchor verse, a quick way to note a "moment", and today's list.
+ */
+
+import { VERSES, MOMENT_KINDS } from '../content.js';
+import { dayKey, pickForDay, formatTime } from '../dates.js';
+import { addMoment, addPerson, allPeople, getDay, removeMoment } from '../store.js';
+import { esc, $, flash } from '../dom.js';
+
+export const title = 'Today';
+
+// Remember the last chosen person while the app is open.
+let lastWho = 'Wife';
+
+export function render(root) {
+  const today = dayKey();
+  const verse = pickForDay(VERSES, today);
+
+  root.innerHTML = `
+    <header class="screen-head">
+      <p class="eyebrow">Carry it through the day</p>
+      <h1 class="screen-title" tabindex="-1">Today</h1>
+    </header>
+
+    <figure class="card verse">
+      <blockquote><p>${esc(verse.text)}</p></blockquote>
+      <figcaption>${esc(verse.ref)} <span class="muted">(NIV)</span></figcaption>
+    </figure>
+
+    <form class="card moment-form" id="moment-form" novalidate>
+      <h2 class="card-label">Note a moment</h2>
+
+      <fieldset>
+        <legend>Who was it with?</legend>
+        <div class="chips" id="people-chips"></div>
+        <div class="add-person" id="add-person"></div>
+      </fieldset>
+
+      <div class="field">
+        <label for="moment-text">What happened?</label>
+        <input id="moment-text" name="text" type="text" maxlength="200" autocomplete="off"
+               placeholder="One line is enough" aria-describedby="moment-error">
+        <p class="field-error" id="moment-error" aria-live="polite"></p>
+      </div>
+
+      <fieldset>
+        <legend>How did I show up?</legend>
+        <div class="segmented">
+          ${Object.entries(MOMENT_KINDS).map(([kind, k], i) => `
+            <label class="segment segment-${kind}">
+              <input type="radio" name="kind" value="${kind}" ${i === 0 ? 'checked' : ''}>
+              <span>${esc(k.label)}</span>
+            </label>`).join('')}
+        </div>
+      </fieldset>
+
+      <button type="submit" class="btn btn-primary btn-wide">Save moment</button>
+      <p class="status" id="moment-status" role="status"></p>
+    </form>
+
+    <section aria-labelledby="today-moments-label">
+      <h2 class="section-label" id="today-moments-label">Today’s moments</h2>
+      <ul class="moment-list" id="today-moments"></ul>
+    </section>
+  `;
+
+  renderChips(root);
+  renderList(root, today);
+  wireForm(root, today);
+}
+
+function renderChips(root, selected = lastWho) {
+  const people = allPeople();
+  if (!people.includes(selected)) selected = people[0];
+  $('#people-chips', root).innerHTML = people.map((p) => `
+    <label class="chip">
+      <input type="radio" name="who" value="${esc(p)}" ${p === selected ? 'checked' : ''}>
+      <span>${esc(p)}</span>
+    </label>`).join('');
+}
+
+function renderList(root, today) {
+  const list = $('#today-moments', root);
+  const { moments } = getDay(today);
+  if (!moments.length) {
+    list.innerHTML = `<li class="empty">Nothing yet. Small moments count.</li>`;
+    return;
+  }
+  list.innerHTML = [...moments].reverse().map((m) => momentItem(m, true)).join('');
+  list.querySelectorAll('[data-remove]').forEach((btn) =>
+    btn.addEventListener('click', () => {
+      removeMoment(today, btn.dataset.remove);
+      renderList(root, today);
+      flash($('#moment-status', root), 'Moment removed.');
+      $('#moment-text', root).focus();
+    }));
+}
+
+/** Shared markup for one moment (also used by the journal). */
+export function momentItem(m, removable = false) {
+  return `
+    <li class="moment moment-${m.kind}">
+      <div class="moment-meta">
+        <span class="moment-who">${esc(m.who)}</span>
+        <span class="tag tag-${m.kind}">${esc(MOMENT_KINDS[m.kind].short)}</span>
+        <time class="muted" datetime="${esc(m.at)}">${esc(formatTime(m.at))}</time>
+      </div>
+      <p class="moment-text">${esc(m.text)}</p>
+      ${removable ? `<button type="button" class="icon-button" data-remove="${esc(m.id)}"
+          aria-label="Remove moment: ${esc(m.text)}">×</button>` : ''}
+    </li>`;
+}
+
+function wireForm(root, today) {
+  const form = $('#moment-form', root);
+  const input = $('#moment-text', root);
+  const error = $('#moment-error', root);
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const text = input.value.trim();
+    if (!text) {
+      error.textContent = 'Add a few words about what happened.';
+      input.setAttribute('aria-invalid', 'true');
+      input.focus();
+      return;
+    }
+    const who = form.elements.who.value || 'Other';
+    lastWho = who;
+    addMoment(today, { who, text, kind: form.elements.kind.value });
+    input.value = '';
+    input.removeAttribute('aria-invalid');
+    error.textContent = '';
+    renderList(root, today);
+    flash($('#moment-status', root), 'Saved. Thank you for noticing.');
+  });
+
+  input.addEventListener('input', () => {
+    if (input.value.trim()) {
+      error.textContent = '';
+      input.removeAttribute('aria-invalid');
+    }
+  });
+
+  wireAddPerson(root);
+}
+
+/** "+ Add a name" turns into a small inline field, without touching the rest of the form. */
+function wireAddPerson(root) {
+  const addBox = $('#add-person', root);
+  addBox.innerHTML = '<button type="button" class="chip chip-add" id="show-add-person">+ Add a name</button>';
+  $('#show-add-person', root).addEventListener('click', () => {
+    addBox.innerHTML = `
+      <label for="new-person" class="visually-hidden">New name</label>
+      <input id="new-person" type="text" maxlength="30" placeholder="A name" autocomplete="off">
+      <button type="button" class="btn btn-quiet" id="save-person">Add</button>`;
+    const nameInput = $('#new-person', root);
+    nameInput.focus();
+
+    const close = (name) => {
+      if (name) {
+        lastWho = name;
+        renderChips(root, name);
+      }
+      wireAddPerson(root);
+      const target = name
+        ? $(`#people-chips input[value="${CSS.escape(name)}"]`, root)
+        : $('#show-add-person', root);
+      target?.focus();
+    };
+    $('#save-person', root).addEventListener('click', () => close(addPerson(nameInput.value)));
+    nameInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        close(addPerson(nameInput.value));
+      }
+      if (e.key === 'Escape') close(null);
+    });
+  });
+}

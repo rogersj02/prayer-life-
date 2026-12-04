@@ -1,0 +1,81 @@
+/**
+ * app.js
+ * Starts the app: picks a screen from the URL (#pray, #carry, #reflect,
+ * #journal), draws it, keeps the tab bar in step, and registers the
+ * service worker for offline use.
+ */
+
+import * as morning from './views/morning.js';
+import * as today from './views/today.js';
+import * as evening from './views/evening.js';
+import * as journal from './views/journal.js';
+import { seedSampleIfNeeded } from './store.js';
+import { scheduleReminder } from './reminders.js';
+import { dayKey } from './dates.js';
+
+const ROUTES = { pray: morning, carry: today, reflect: evening, journal };
+const main = document.getElementById('main');
+let currentDay = dayKey();
+let firstRender = true;
+
+/** With no screen in the URL, open the one that fits the time of day. */
+function defaultRoute() {
+  const hour = new Date().getHours();
+  if (hour < 11) return 'pray';
+  if (hour >= 18) return 'reflect';
+  return 'carry';
+}
+
+function currentRoute() {
+  const name = location.hash.replace('#', '');
+  return ROUTES[name] ? name : defaultRoute();
+}
+
+function show() {
+  const name = currentRoute();
+  const view = ROUTES[name];
+
+  document.body.dataset.screen = name;
+  document.title = `${view.title} · Safe and Seen`;
+  document.querySelectorAll('.tabbar a').forEach((a) => {
+    if (a.dataset.route === name) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  });
+
+  view.render(main);
+
+  // After a tab change, move focus to the new heading for screen readers,
+  // and start at the top. Not on first load, so the page isn't jumpy.
+  if (!firstRender) {
+    window.scrollTo(0, 0);
+    main.querySelector('.screen-title')?.focus({ preventScroll: true });
+  }
+  firstRender = false;
+}
+
+/** If the app was left open overnight, refresh so "today" is really today. */
+function checkNewDay() {
+  if (dayKey() !== currentDay) {
+    currentDay = dayKey();
+    show();
+  }
+}
+
+seedSampleIfNeeded();
+show();
+scheduleReminder();
+
+window.addEventListener('hashchange', show);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') {
+    checkNewDay();
+    scheduleReminder();
+  }
+});
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch((err) =>
+      console.warn('Safe and Seen: offline support unavailable', err));
+  });
+}

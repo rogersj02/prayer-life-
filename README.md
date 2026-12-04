@@ -1,1 +1,104 @@
-# prayer-life-
+# Safe and Seen
+
+**Live app:** https://rogersj02.github.io/prayer-life-/
+
+A small, calm prayer companion for living out one daily prayer in how you treat people:
+
+> God of rescue and restoration, I want to be a place of safety. I want to be the kind of person who makes space for others in such a way that it releases the melody of their lives. Come and clarify my vision, shape my heart, open my very life.
+> (Yielding Prayer, Lectio 365, "Safe and Seen")
+
+- **Morning**: pray the prayer, tap *Prayed it*, and read today's question.
+- **Today**: an anchor verse, plus quick notes on moments with your wife, boys, team or anyone else.
+- **Evening**: three short reflection prompts that save as you type.
+- **Journal**: past days, search, filter by person, backup (export/import), reminder and settings.
+
+There's no backend, no login and no tracking. Everything is stored in `localStorage` on your phone, and it works offline.
+
+---
+
+## Run it locally
+
+You only need a simple static web server. Opening `index.html` straight from disk won't work, because ES modules and service workers need `http://`.
+
+```bash
+cd safe-and-seen
+python3 -m http.server 8000
+# or:  npx serve .
+```
+
+Then open <http://localhost:8000>.
+
+To try it on your iPhone on the same Wi-Fi, open `http://<your-computer's-IP>:8000`. Offline mode and notifications need HTTPS, though, so deploy it (below) to get the full experience.
+
+## Deploy for free
+
+The app is plain files, so there's nothing to build.
+
+### GitHub Pages
+1. Create a new GitHub repository and push this folder's contents to it (`index.html` should be at the root).
+2. In the repo, go to **Settings → Pages**.
+3. Under **Build and deployment**, choose **Deploy from a branch**, pick `main` and `/ (root)`, then **Save**.
+4. After a minute your app is live at `https://<username>.github.io/<repo>/` (for this repo: https://rogersj02.github.io/prayer-life-/).
+
+All paths are relative, so it works from a sub-folder like this.
+
+### Netlify
+- **Drag and drop:** sign in at <https://app.netlify.com>, open **Sites**, and drop the `safe-and-seen` folder onto the page.
+- **Or from Git:** choose "Import from Git", pick the repo, leave the build command empty and set the publish directory to `.` (`netlify.toml` already says this).
+
+## Add it to your iPhone Home Screen
+1. Open your deployed URL in **Safari**.
+2. Tap **Share**, then **Add to Home Screen**, then **Add**.
+3. Open it from the new icon. It runs full-screen and works offline.
+
+> Safari and the Home Screen app keep **separate** data. Use the Home Screen app from the start, or export from one and import into the other.
+
+## Morning reminder (optional)
+Under **Journal → Keep → Morning reminder**:
+
+- **Notify me**: on iPhone this only appears once the app has been added to the Home Screen (iOS 16.4+) and opened from there. A web app with no server can't wake itself up on a schedule, so this notification only arrives while the app is open or still running in the background. The app tells you when notifications aren't available and why.
+- **Add to calendar** (recommended): downloads a `.ics` file with a 5-minute daily event and an alert at your chosen time. Open it to add it to Apple Calendar. This is the dependable option.
+- Another reliable choice is an iOS **Shortcuts** personal automation ("Time of Day → Open App → Safe & Seen").
+
+## Back up your journal
+Your data lives only on your phone. If you clear Safari's website data or delete the app, it's gone. So now and then:
+
+- **Export JSON**: a full backup. Copy it into Notes or a file, or tap *Save as file*.
+- **Export Markdown**: a readable copy of your journal.
+- **Import a JSON backup**: merges a backup back in. Nothing is deleted; moments are matched so they aren't duplicated, and if a reflection differs, both versions are kept.
+
+## Sample data
+On first launch the app adds one example day (yesterday, marked **Sample**) so you can see how things look. It isn't counted in your prayer rhythm. Remove it with **Journal → Keep → Clear sample data**. It won't come back.
+
+## About the prayer rhythm
+The Morning screen counts mornings gently: "3 mornings in a row" or "You've prayed this on 12 mornings. Today is new." It never mentions a missed day or a broken streak.
+
+## Customise
+All the words are in `js/content.js`: the prayer, questions, verses, people chips and evening prompts. Colours and fonts are CSS variables at the top of `css/styles.css`.
+
+**After changing any file, bump `VERSION` in `sw.js`** (for example to `'v2'`) so installed copies pick up the update. The app refreshes in the background and shows the new version the next time it opens.
+
+## Files
+
+```
+index.html              App shell and bottom tab bar
+manifest.webmanifest    Install details (name, icons, colours)
+sw.js                   Service worker: offline cache and notification taps
+css/styles.css          All styles, with light and dark mode and reduced motion
+js/app.js               Starts the app and switches screens (#pray, #carry, #reflect, #journal)
+js/content.js           Prayer, questions, verses, prompts
+js/store.js             Saved data (localStorage), rhythm, sample day, import/export JSON
+js/export.js            Markdown export
+js/reminders.js         Notification support checks and the .ics calendar reminder
+js/dates.js, js/dom.js  Small helpers
+js/views/*.js           One file per screen (morning, today, evening, journal, settings)
+icons/                  App icons (SVG source and PNGs)
+```
+
+## Accessibility
+- Semantic landmarks, real labels on every field, and radio groups with legends.
+- A visible focus ring, a skip link, and focus that moves to the heading when you change screens.
+- Tap targets are at least 44–48px, and inputs are 16px or larger so iOS doesn't zoom.
+- Light and dark mode follow your phone's setting. Animation is turned off when Reduce Motion is on.
+
+Scripture quotations are from the Holy Bible, New International Version® (NIV®).
