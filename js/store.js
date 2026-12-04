@@ -1,7 +1,8 @@
 /**
  * store.js
  * Everything the app remembers lives here, saved to localStorage on this
- * device only. Nothing is ever sent anywhere.
+ * device. If you turn on cloud sync (see sync.js), an encrypted copy is also
+ * kept on the app's Netlify site; nothing readable ever leaves the device.
  *
  * Shape of the saved data:
  * {
@@ -11,19 +12,27 @@
  *       date, prayed, prayedAt,
  *       moments: [{ id, who, text, kind: "space" | "guarded", at }],
  *       reflection: { safety, closed, melody },
- *       sample?: true            // only on the seeded example day
+ *       removed: ["moment-id", ...],   // moments you removed (so sync removes them everywhere)
+ *       changed: { prayed, safety, closed, melody },  // when each was last set (for sync)
+ *       sample?: true                  // only on the seeded example day
  *     }
  *   },
  *   people: ["Grandma", ...],    // custom names added by you
+ *   peopleUpdatedAt: 1764...,    // when the names last changed (for sync)
  *   settings: { reminderOn, reminderTime },
  *   seeded: true                 // the sample day has been added once
  * }
+ *
+ * A day with nothing left in it is kept (it's invisible in the journal) so
+ * that what you removed stays removed on your other devices.
  */
 
 import { DEFAULT_PEOPLE, OTHER_PERSON, EVENING_PROMPTS } from './content.js';
 import { dayKey, addDays } from './dates.js';
 
 const STORAGE_KEY = 'safe-and-seen:v1';
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+const FIELDS = ['prayed', ...EVENING_PROMPTS.map((p) => p.key)]; // things with a "changed" time
 const listeners = new Set();
 
 /* ---------- creating and loading ---------- */
@@ -33,20 +42,25 @@ function blankState() {
     version: 1,
     days: {},
     people: [],
+    peopleUpdatedAt: 0,
     settings: { reminderOn: false, reminderTime: '06:30' },
     seeded: false,
   };
 }
 
-function blankReflection() {
-  return Object.fromEntries(EVENING_PROMPTS.map((p) => [p.key, '']));
-}
-
 function blankDay(date) {
-  return { date, prayed: false, prayedAt: null, moments: [], reflection: blankReflection() };
+  return {
+    date,
+    prayed: false,
+    prayedAt: null,
+    moments: [],
+    reflection: Object.fromEntries(EVENING_PROMPTS.map((p) => [p.key, ''])),
+    removed: [],
+    changed: Object.fromEntries(FIELDS.map((f) => [f, 0])),
+  };
 }
 
-/** Make sure a day loaded from storage or an import has every field. */
+/** Make sure a day loaded from storage, a backup or the cloud has every field. */
 function cleanDay(date, raw = {}) {
   const day = blankDay(date);
   day.prayed = Boolean(raw.prayed);
@@ -65,6 +79,8 @@ function cleanDay(date, raw = {}) {
   for (const { key } of EVENING_PROMPTS) {
     day.reflection[key] = typeof raw.reflection?.[key] === 'string' ? raw.reflection[key] : '';
   }
+  day.removed = Array.isArray(raw.removed) ? raw.removed.map(String) : [];
+  for (const f of FIELDS) day.changed[f] = Number(raw.changed?.[f]) || 0;
   if (raw.sample) day.sample = true;
   return day;
 }
@@ -76,9 +92,10 @@ function load() {
     if (!saved) return state;
     state.seeded = Boolean(saved.seeded);
     state.people = Array.isArray(saved.people) ? saved.people.map(String) : [];
+    state.peopleUpdatedAt = Number(saved.peopleUpdatedAt) || 0;
     state.settings = { ...state.settings, ...(saved.settings || {}) };
     for (const [date, raw] of Object.entries(saved.days || {})) {
-      if (/^\d{4}-\d{2}-\d{2}$/.test(date)) state.days[date] = cleanDay(date, raw);
+      if (DATE_PATTERN.test(date)) state.days[date] = cleanDay(date, raw);
     }
   } catch (err) {
     console.warn('Safe and Seen: could not read saved data', err);
@@ -88,13 +105,18 @@ function load() {
 
 let state = load();
 
-function save() {
+/**
+ * Save to the device and tell listeners. `source` says why:
+ * "edit" (you changed something), "remote" (merged from the cloud),
+ * or "local" (device-only things like settings and the sample day).
+ */
+function save(source = 'edit') {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch (err) {
     console.warn('Safe and Seen: could not save', err);
   }
-  listeners.forEach((fn) => fn(state));
+  listeners.forEach((fn) => fn(state, source));
 }
 
 function uid() {
@@ -107,10 +129,46 @@ function ensureDay(date) {
   return state.days[date];
 }
 
-/** Remove a day if nothing is left in it, to keep the journal tidy. */
-function pruneDay(date) {
-  const day = state.days[date];
-  if (day && !hasContent(day)) delete state.days[date];
+/**
+ * Combine another copy of a day into `mine` without losing anything:
+ * moments from both (minus any removed on either side), and for "prayed"
+ * and each evening answer, whichever was set most recently.
+ * Copies from before sync existed have no times; their answers are combined.
+ * Returns { changed, added } (added = new moments).
+ */
+function mergeDay(mine, theirs) {
+  const before = JSON.stringify(mine);
+  const removed = new Set([...mine.removed, ...theirs.removed]);
+  const mineIds = new Set(mine.moments.map((m) => m.id));
+  const byId = new Map();
+  for (const m of [...mine.moments, ...theirs.moments]) {
+    if (!removed.has(m.id) && !byId.has(m.id)) byId.set(m.id, m);
+  }
+  const added = theirs.moments.filter((m) => !mineIds.has(m.id) && !removed.has(m.id)).length;
+  mine.moments = [...byId.values()].sort((a, b) => a.at.localeCompare(b.at));
+  mine.removed = [...removed];
+
+  const mp = mine.changed.prayed;
+  const tp = theirs.changed.prayed;
+  if (tp > mp || (tp === 0 && mp === 0 && theirs.prayed && !mine.prayed)) {
+    mine.prayed = theirs.prayed;
+    mine.prayedAt = theirs.prayedAt;
+    mine.changed.prayed = Math.max(mp, tp);
+  }
+
+  for (const { key } of EVENING_PROMPTS) {
+    const mt = mine.changed[key];
+    const tt = theirs.changed[key];
+    if (tt > mt) {
+      mine.reflection[key] = theirs.reflection[key];
+      mine.changed[key] = tt;
+    } else if (tt === 0 && mt === 0) {
+      const a = mine.reflection[key].trim();
+      const b = theirs.reflection[key].trim();
+      if (b && !a.includes(b)) mine.reflection[key] = a ? `${a}\n\n${b}` : b;
+    }
+  }
+  return { changed: JSON.stringify(mine) !== before, added };
 }
 
 /* ---------- reading ---------- */
@@ -190,7 +248,7 @@ export function setPrayed(date, prayed) {
   const day = ensureDay(date);
   day.prayed = prayed;
   day.prayedAt = prayed ? new Date().toISOString() : null;
-  pruneDay(date);
+  day.changed.prayed = Date.now();
   save();
 }
 
@@ -209,13 +267,16 @@ export function removeMoment(date, id) {
   const day = state.days[date];
   if (!day) return;
   day.moments = day.moments.filter((m) => m.id !== id);
-  pruneDay(date);
+  if (!day.removed.includes(id)) day.removed.push(id);
   save();
 }
 
 export function setReflection(date, field, value) {
-  ensureDay(date).reflection[field] = value;
-  pruneDay(date);
+  // Unchanged text isn't an edit (and mustn't beat newer writing synced from another device).
+  if ((state.days[date]?.reflection[field] ?? '') === value) return;
+  const day = ensureDay(date);
+  day.reflection[field] = value;
+  day.changed[field] = Date.now();
   save();
 }
 
@@ -226,6 +287,7 @@ export function addPerson(name) {
   const existing = allPeople().find((p) => p.toLowerCase() === clean.toLowerCase());
   if (existing) return existing;
   state.people.push(clean);
+  state.peopleUpdatedAt = Date.now();
   save();
   return clean;
 }
@@ -233,12 +295,13 @@ export function addPerson(name) {
 /** Remove a custom chip. Past moments keep the name. */
 export function removePerson(name) {
   state.people = state.people.filter((p) => p !== name);
+  state.peopleUpdatedAt = Date.now();
   save();
 }
 
 export function updateSettings(patch) {
   state.settings = { ...state.settings, ...patch };
-  save();
+  save('local');
 }
 
 /* ---------- sample data ---------- */
@@ -271,12 +334,12 @@ export function seedSampleIfNeeded() {
     });
   }
   state.seeded = true;
-  save();
+  save('local');
 }
 
 export function clearSample() {
   for (const [date, day] of Object.entries(state.days)) if (day.sample) delete state.days[date];
-  save();
+  save('local');
 }
 
 /* ---------- backup ---------- */
@@ -292,9 +355,8 @@ export function exportJSON() {
 }
 
 /**
- * Merge a JSON backup into what is already here. Nothing is deleted:
- * moments are combined by id, and if both copies of a reflection have
- * different text, both are kept.
+ * Merge a JSON backup into what is already here. Nothing here is lost:
+ * moments are combined, and answers are combined or the newest kept.
  * Returns { days, moments } counts of what was added.
  */
 export function importJSON(text) {
@@ -305,41 +367,71 @@ export function importJSON(text) {
   let newDays = 0;
   let newMoments = 0;
   for (const [date, raw] of Object.entries(data.days)) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
+    if (!DATE_PATTERN.test(date)) continue;
     const incoming = cleanDay(date, raw);
     const current = state.days[date];
     if (!current) {
       state.days[date] = incoming;
-      newDays += 1;
+      if (hasContent(incoming)) newDays += 1;
       newMoments += incoming.moments.length;
       continue;
     }
-    if (incoming.prayed && !current.prayed) {
-      current.prayed = true;
-      current.prayedAt = incoming.prayedAt;
-    }
-    const ids = new Set(current.moments.map((m) => m.id));
-    for (const m of incoming.moments) {
-      if (!ids.has(m.id)) {
-        current.moments.push(m);
-        newMoments += 1;
-      }
-    }
-    current.moments.sort((a, b) => a.at.localeCompare(b.at));
-    for (const { key } of EVENING_PROMPTS) {
-      const mine = current.reflection[key].trim();
-      const theirs = incoming.reflection[key].trim();
-      if (!theirs || mine.includes(theirs)) continue;
-      current.reflection[key] = mine ? `${mine}\n\n${theirs}` : theirs;
-    }
+    newMoments += mergeDay(current, incoming).added;
     if (!incoming.sample) delete current.sample;
   }
   if (Array.isArray(data.people)) {
     for (const name of data.people) {
-      if (!allPeople().some((p) => p.toLowerCase() === String(name).toLowerCase())) state.people.push(String(name));
+      if (!allPeople().some((p) => p.toLowerCase() === String(name).toLowerCase())) {
+        state.people.push(String(name));
+        state.peopleUpdatedAt = Date.now();
+      }
     }
   }
   state.seeded = true;
   save();
   return { days: newDays, moments: newMoments };
+}
+
+/* ---------- cloud sync ---------- */
+
+/**
+ * What gets synced: your real days (never the sample day) and your custom
+ * names. Device settings like the reminder time stay on each device.
+ */
+export function syncSnapshot() {
+  const days = {};
+  for (const [date, day] of Object.entries(state.days)) if (!day.sample) days[date] = day;
+  return { v: 1, days, people: [...state.people], peopleUpdatedAt: state.peopleUpdatedAt };
+}
+
+/**
+ * Fold a copy from the cloud into this device (see mergeDay).
+ * Returns true if anything here changed.
+ */
+export function mergeSnapshot(remote) {
+  if (!remote || typeof remote.days !== 'object') return false;
+  let changed = false;
+
+  for (const [date, raw] of Object.entries(remote.days)) {
+    if (!DATE_PATTERN.test(date)) continue;
+    const theirs = cleanDay(date, raw);
+    delete theirs.sample;
+    const mine = state.days[date];
+    if (!mine || mine.sample) {
+      state.days[date] = theirs; // also replaces a sample day on the same date
+      changed = true;
+    } else if (mergeDay(mine, theirs).changed) {
+      changed = true;
+    }
+  }
+
+  const remotePeopleTs = Number(remote.peopleUpdatedAt) || 0;
+  if (remotePeopleTs > state.peopleUpdatedAt && Array.isArray(remote.people)) {
+    state.people = remote.people.map(String);
+    state.peopleUpdatedAt = remotePeopleTs;
+    changed = true;
+  }
+
+  if (changed) save('remote');
+  return changed;
 }

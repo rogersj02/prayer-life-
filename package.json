@@ -1,0 +1,12 @@
+{
+  "name": "safe-and-seen",
+  "private": true,
+  "type": "module",
+  "description": "Safe and Seen prayer companion. The app itself has no build step; this file only lists what the cloud-sync function needs on Netlify.",
+  "dependencies": {
+    "@netlify/blobs": "^11.1.12"
+  },
+  "devDependencies": {
+    "@netlify/functions": "^6.1.2"
+  }
+}

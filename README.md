@@ -12,7 +12,7 @@ A small, calm prayer companion for living out one daily prayer in how you treat 
 - **Evening**: three short reflection prompts that save as you type.
 - **Journal**: past days, search, filter by person, backup (export/import), reminder and settings.
 
-There's no backend, no login and no tracking. Everything is stored in `localStorage` on your phone, and it works offline.
+There's no login and no tracking. Everything is stored in `localStorage` on your phone, and it works offline. Optional **cloud sync** keeps an encrypted copy on your Netlify site (see below).
 
 ---
 
@@ -60,8 +60,21 @@ Under **Journal → Keep → Morning reminder**:
 - **Add to calendar** (recommended): downloads a `.ics` file with a 5-minute daily event and an alert at your chosen time. Open it to add it to Apple Calendar. This is the dependable option.
 - Another reliable choice is an iOS **Shortcuts** personal automation ("Time of Day → Open App → Safe & Seen").
 
+## Cloud sync (optional, private)
+
+Turn it on in **Journal → Keep → Cloud sync** with a passphrase of at least 16 characters (a short sentence works well).
+
+- Your journal is **encrypted on the phone** before it's sent, with a key made from your passphrase (PBKDF2-SHA-256, 600,000 rounds, then AES-256-GCM). The passphrase and key never leave the device.
+- The server only stores the scrambled copy, filed under a hash of a token also made from the passphrase. Netlify can't read it, and can't tell whose it is.
+- It syncs when the app opens, when you come back online, and a few seconds after each change. Use the same passphrase on another device to open the same journal there.
+- Changes from different devices are merged: moments are combined, removals stay removed, and each evening answer keeps its most recent wording.
+- **The passphrase can't be reset.** Keep it in a password manager or written down somewhere safe. Without it, the cloud copy can't be opened.
+- **Turn off on this phone** stops syncing (both copies stay). **Delete the cloud copy** removes it from the server.
+
+Sync needs the small function in `netlify/functions/vault.mts`, which stores data with Netlify Blobs, so it only works when the app is deployed on Netlify. On GitHub Pages the app works as before, without sync.
+
 ## Back up your journal
-Your data lives only on your phone. If you clear Safari's website data or delete the app, it's gone. So now and then:
+Without cloud sync, your data lives only on your phone: if you clear Safari's website data or delete the app, it's gone. With or without sync, you can also keep your own copy:
 
 - **Export JSON**: a full backup. Copy it into Notes or a file, or tap *Save as file*.
 - **Export Markdown**: a readable copy of your journal.
@@ -87,11 +100,15 @@ sw.js                   Service worker: offline cache and notification taps
 css/styles.css          All styles, with light and dark mode and reduced motion
 js/app.js               Starts the app and switches screens (#pray, #carry, #reflect, #journal)
 js/content.js           Prayer, questions, verses, prompts
-js/store.js             Saved data (localStorage), rhythm, sample day, import/export JSON
+js/store.js             Saved data (localStorage), rhythm, sample day, import/export JSON, merging
+js/crypto.js            Passphrase → key, and encrypt/decrypt (Web Crypto)
+js/sync.js              Cloud sync: download, merge, upload
+netlify/functions/vault.mts  The only server code: stores one encrypted copy per passphrase
+package.json            Lists what the sync function needs on Netlify
 js/export.js            Markdown export
 js/reminders.js         Notification support checks and the .ics calendar reminder
 js/dates.js, js/dom.js  Small helpers
-js/views/*.js           One file per screen (morning, today, evening, journal, settings)
+js/views/*.js           One file per screen (morning, today, evening, journal, settings, cloud)
 icons/                  App icons (SVG source and PNGs)
 ```
 

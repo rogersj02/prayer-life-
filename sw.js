@@ -9,7 +9,7 @@
  * When you change any app file, bump VERSION so phones pick up the update.
  */
 
-const VERSION = 'v6';
+const VERSION = 'v7';
 const SHELL_CACHE = `safe-and-seen-shell-${VERSION}`;
 const FONT_CACHE = 'safe-and-seen-fonts';
 
@@ -25,11 +25,14 @@ const SHELL = [
   './js/export.js',
   './js/reminders.js',
   './js/store.js',
+  './js/crypto.js',
+  './js/sync.js',
   './js/views/morning.js',
   './js/views/today.js',
   './js/views/evening.js',
   './js/views/journal.js',
   './js/views/settings.js',
+  './js/views/cloud.js',
   './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',
@@ -65,6 +68,9 @@ self.addEventListener('fetch', (event) => {
   }
 
   if (url.origin !== self.location.origin) return;
+
+  // Cloud sync talks to the server directly; never cache it.
+  if (url.pathname.startsWith('/api/')) return;
 
   // Page loads (any URL in scope) get the cached app page.
   if (request.mode === 'navigate') {

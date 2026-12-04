@@ -218,7 +218,7 @@ h1, h2, h3, .prayer-text, .question, .verse blockquote, .closing, .day-title {
   margin-bottom: 0.4rem;
   font-weight: 600;
 }
-input[type='text'], input[type='search'], input[type='time'], select, textarea {
+input[type='text'], input[type='search'], input[type='time'], input[type='password'], select, textarea {
   width: 100%;
   min-height: var(--tap);
   padding: 0.65rem 0.85rem;
@@ -240,6 +240,10 @@ input[aria-invalid='true'] { border-color: var(--peach-ink); }
 fieldset { border: 0; padding: 0; margin: 0 0 1.1rem; min-width: 0; }
 
 .status { margin: 0.6rem 0 0; color: var(--ink-soft); font-size: 0.95rem; min-height: 1.4em; text-align: center; }
+.status-left { text-align: left; }
+.status-warn { color: var(--peach-ink); }
+#cloud-sync > .card { margin-top: 1rem; }
+.btn:disabled { opacity: 0.6; cursor: progress; }
 
 /* Person chips: radio buttons dressed as soft pills */
 .chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }

@@ -11,6 +11,7 @@ import * as evening from './views/evening.js';
 import * as journal from './views/journal.js';
 import { seedSampleIfNeeded } from './store.js';
 import { scheduleReminder } from './reminders.js';
+import { startSync } from './sync.js';
 import { dayKey } from './dates.js';
 
 const ROUTES = { pray: morning, carry: today, reflect: evening, journal };
@@ -72,9 +73,24 @@ function watchHostBadge() {
   new MutationObserver(update).observe(document.body, { childList: true });
 }
 
+/**
+ * Entries arrived from another device: redraw the screen, unless you're
+ * in the middle of typing (your words are kept and sync on the next save).
+ */
+function refreshFromCloud() {
+  const typing = main.contains(document.activeElement) && document.activeElement.matches('input, textarea, select');
+  if (!typing) {
+    const y = window.scrollY;
+    firstRender = true; // redraw quietly: no focus jump
+    show();
+    window.scrollTo(0, y);
+  }
+}
+
 seedSampleIfNeeded();
 show();
 watchHostBadge();
+startSync(refreshFromCloud);
 scheduleReminder();
 
 window.addEventListener('hashchange', show);

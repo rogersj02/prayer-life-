@@ -1,7 +1,7 @@
 /**
  * views/settings.js — the "Keep" section at the bottom of the Journal:
- * backup (export / import), morning reminder, custom names, sample data,
- * and how to add the app to the Home Screen.
+ * cloud sync, backup (export / import), morning reminder, custom names,
+ * sample data, and how to add the app to the Home Screen.
  */
 
 import {
@@ -14,6 +14,8 @@ import {
 } from '../reminders.js';
 import { dayKey } from '../dates.js';
 import { esc, $, flash, copyText, downloadText } from '../dom.js';
+import { syncAvailable, getSyncStatus } from '../sync.js';
+import { renderCloud } from './cloud.js';
 
 // True when the app runs inside another page (e.g. a preview link), where
 // file downloads and installing to the Home Screen aren't available.
@@ -26,6 +28,8 @@ const embedded = (() => { try { return window.self !== window.top; } catch { ret
 export function renderSettings(root, onDataChange) {
   const settings = getSettings();
   const people = customPeople();
+  const canSync = syncAvailable();
+  const syncing = canSync && getSyncStatus().enabled;
 
   root.innerHTML = `
     <h2 class="section-label section-gap">Keep</h2>
@@ -37,9 +41,13 @@ export function renderSettings(root, onDataChange) {
       <button type="button" class="btn btn-quiet" id="clear-sample">Clear sample data</button>
     </section>` : ''}
 
+    ${canSync ? '<div id="cloud-sync"></div>' : ''}
+
     <section class="card" aria-labelledby="backup-h">
       <h3 id="backup-h" class="card-label">Back up</h3>
-      <p>Everything lives only on this phone. Copy a backup somewhere safe now and then.</p>
+      <p>${syncing
+        ? 'Cloud sync keeps an encrypted copy safe. You can also keep a copy of your own:'
+        : 'Unless cloud sync is on, everything lives only on this phone. Copy a backup somewhere safe now and then.'}</p>
       <div class="button-row">
         <button type="button" class="btn btn-quiet" data-export="json">Export JSON</button>
         <button type="button" class="btn btn-quiet" data-export="md">Export Markdown</button>
@@ -110,9 +118,12 @@ export function renderSettings(root, onDataChange) {
         : 'Use your browser’s menu and choose “Install app” or “Add to Home Screen”.'}</p>
     </section>` : ''}
 
-    <p class="muted small about">Safe and Seen keeps no accounts and sends nothing anywhere.</p>
+    <p class="muted small about">${syncing
+      ? 'No accounts. Only an encrypted copy leaves this phone, and only your passphrase can open it.'
+      : 'Safe and Seen keeps no accounts and sends nothing anywhere.'}</p>
   `;
 
+  if (canSync) renderCloud($('#cloud-sync', root), onDataChange);
   wireSample(root, onDataChange);
   wireExport(root);
   wireImport(root, onDataChange);
