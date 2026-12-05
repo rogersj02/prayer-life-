@@ -11,6 +11,8 @@ import { esc, $ } from '../dom.js';
 import { momentItem } from './today.js';
 import { noticeItem, workCard } from './work.js';
 import { renderSettings } from './settings.js';
+import { renderWriter } from './writer.js';
+import { formatTime } from '../dates.js';
 
 export const title = 'Journal';
 
@@ -30,6 +32,8 @@ export function render(root) {
     <header class="screen-head">
       <h1 class="screen-title" tabindex="-1">Journal</h1>
     </header>
+
+    <div id="journal-writer"></div>
 
     <a class="card link-card" href="#journey">
       <span class="link-card-title">Your year</span>
@@ -71,6 +75,7 @@ export function render(root) {
   });
 
   renderDays(root);
+  renderWriter($('#journal-writer', root), { heading: 'Write', onChange: () => renderDays(root) });
   // Settings can change the journal (import, clearing samples): re-render it all.
   renderSettings($('#settings', root), () => render(root));
 }
@@ -84,7 +89,7 @@ function renderDays(root) {
     .map((day) => {
       // With a person filter, show only that person's moments on each day (work events and notes are left out).
       if (!filters.person) return day;
-      return { ...day, moments: day.moments.filter((m) => m.who === filters.person), work: [], noticed: [] };
+      return { ...day, moments: day.moments.filter((m) => m.who === filters.person), work: [], noticed: [], entries: [] };
     })
     .filter((day) => !filters.person || day.moments.length)
     .filter((day) => !q || searchText(day).includes(q));
@@ -114,6 +119,7 @@ function searchText(day) {
     ...day.moments.flatMap((m) => [m.who, m.text]),
     ...day.work.flatMap((w) => [w.title, w.context, w.verse, 'work']),
     ...day.noticed.flatMap((n) => [n.text, 'god showed up']),
+    ...day.entries.map((e) => e.text),
     ...Object.values(day.reflection),
   ].join(' \n ').toLowerCase();
 }
@@ -130,6 +136,11 @@ function dayCard(day) {
           ${day.sample ? '<span class="tag tag-sample">Sample</span>' : ''}
         </p>
       </header>
+      ${day.entries.filter((e) => e.text.trim()).map((e) => `
+        <div class="journal-entry">
+          <p class="muted small"><time datetime="${esc(e.at)}">${esc(formatTime(e.at))}</time></p>
+          <p class="journal-entry-text">${esc(e.text.trim())}</p>
+        </div>`).join('')}
       ${day.moments.length ? `<ul class="moment-list">${day.moments.map((m) => momentItem(m)).join('')}</ul>` : ''}
       ${day.noticed.length ? `
         <ul class="moment-list notice-list">${day.noticed.map((n) => noticeItem(n, { showDay: false })).join('')}</ul>` : ''}

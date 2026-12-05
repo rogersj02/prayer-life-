@@ -36,6 +36,12 @@ export function exportMarkdown() {
       out.push('');
     }
 
+    const written = day.entries.filter((e) => e.text.trim());
+    if (written.length) {
+      out.push('### Journal', '');
+      for (const e of written) out.push(`_${formatTime(e.at)}_`, '', e.text.trim(), '');
+    }
+
     if (day.noticed.length) {
       out.push('### Where God showed up', '');
       for (const n of day.noticed) out.push(`- ${formatTime(n.at)}: ${n.text.replace(/\s+/g, ' ')}`);
@@ -51,10 +57,10 @@ export function exportMarkdown() {
       out.push('');
     }
 
-    const written = EVENING_PROMPTS.filter((p) => day.reflection[p.key].trim());
-    if (written.length) {
+    const answers = EVENING_PROMPTS.filter((p) => day.reflection[p.key].trim());
+    if (answers.length) {
       out.push('### Evening reflection', '');
-      for (const p of written) out.push(`**${p.label}**`, '', day.reflection[p.key].trim(), '');
+      for (const p of answers) out.push(`**${p.label}**`, '', day.reflection[p.key].trim(), '');
     }
   }
   return out.join('\n');

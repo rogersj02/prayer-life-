@@ -137,6 +137,7 @@ export const THREADS = [
 
 const KIND_LABELS = {
   noticed: 'God showed up',
+  entry: 'Journal',
   answered: 'Answered prayer',
   prayer: 'Prayer',
   work: 'Work',
@@ -156,6 +157,9 @@ export function collectEntries(days, prayers, start, end) {
   const inRange = (d) => d >= start && d <= end;
   for (const day of days) {
     if (!inRange(day.date)) continue;
+    for (const j of day.entries) {
+      if (j.text.trim()) out.push({ date: day.date, at: j.at, kind: 'entry', text: j.text });
+    }
     for (const n of day.noticed) out.push({ date: day.date, at: n.at, kind: 'noticed', text: n.text });
     for (const w of day.work) out.push({ date: day.date, at: w.at, kind: 'work', text: [w.title, w.context].filter(Boolean).join('. ') });
     for (const m of day.moments) out.push({ date: day.date, at: m.at, kind: 'moment', text: m.text, who: m.who });

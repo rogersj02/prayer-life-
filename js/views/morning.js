@@ -10,6 +10,7 @@ import {
   addPrayer, answerPrayer, listPrayers, prayerRhythm, realDays, removePrayer, setPrayed,
 } from '../store.js';
 import { morningVerse } from '../threads.js';
+import { renderWriter } from './writer.js';
 import { esc, $, flash } from '../dom.js';
 
 export const title = 'Morning';
@@ -35,6 +36,8 @@ export function render(root) {
 
     ${verseCard(today)}
 
+    <div id="morning-writer"></div>
+
     <section class="card" aria-labelledby="question-label">
       <h2 class="card-label" id="question-label">Today’s question</h2>
       <p class="question">${esc(question)}</p>
@@ -57,6 +60,7 @@ export function render(root) {
   `;
 
   renderAction($('#pray-action', root), today);
+  renderWriter($('#morning-writer', root));
   renderPrayers(root);
   wirePrayerForm(root);
 }

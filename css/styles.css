@@ -406,6 +406,16 @@ fieldset { border: 0; padding: 0; margin: 0 0 1.1rem; min-width: 0; }
 .verse-why { margin: 0.75rem 0 0; font-size: 0.98rem; }
 .verse-why q { font-style: italic; }
 
+/* Journal writing */
+.writer-entry + .writer-entry { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.writer-meta { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin: 0.6rem 0 0.35rem; }
+.writer-time { font-weight: 600; color: var(--ink-soft); font-size: 0.92rem; }
+.writer textarea { width: 100%; min-height: 160px; font-size: 1.05rem; line-height: 1.55; }
+.writer-actions { margin-top: 0.75rem; }
+.journal-entry + .journal-entry, .journal-entry + .moment-list { margin-top: 0.75rem; }
+.journal-entry p { margin: 0; }
+.journal-entry-text { white-space: pre-wrap; margin-top: 0.2rem !important; }
+
 /* Today */
 .verse { margin-inline: 0; }
 .verse blockquote { margin: 0; font-size: 1.25rem; line-height: 1.45; }

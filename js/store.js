@@ -13,6 +13,7 @@
  *       moments: [{ id, who, text, kind: "space" | "guarded", at }],
  *       work: [{ id, title, context, verse, theme, at }],  // work events and their verse
  *       noticed: [{ id, text, at }],    // "where God showed up" notes
+ *       entries: [{ id, text, at, changed }],  // free journal writing
  *       reflection: { safety, closed, melody },
  *       removed: ["moment-id", ...],   // moments, work events and notes you removed (so sync removes them everywhere)
  *       changed: { prayed, safety, closed, melody },  // when each was last set (for sync)
@@ -64,6 +65,7 @@ function blankDay(date) {
     moments: [],
     work: [],
     noticed: [],
+    entries: [],
     reflection: Object.fromEntries(EVENING_PROMPTS.map((p) => [p.key, ''])),
     removed: [],
     changed: Object.fromEntries(FIELDS.map((f) => [f, 0])),
@@ -105,6 +107,16 @@ function cleanDay(date, raw = {}) {
           id: String(n.id || uid()),
           text: n.text,
           at: n.at || new Date(`${date}T12:00:00`).toISOString(),
+        }))
+    : [];
+  day.entries = Array.isArray(raw.entries)
+    ? raw.entries
+        .filter((e) => e && typeof e.text === 'string')
+        .map((e) => ({
+          id: String(e.id || uid()),
+          text: e.text,
+          at: e.at || new Date(`${date}T12:00:00`).toISOString(),
+          changed: Number(e.changed) || 0,
         }))
     : [];
   for (const { key } of EVENING_PROMPTS) {
@@ -209,6 +221,19 @@ function unionById(mine, theirs, removed) {
   return { list: [...byId.values()].sort((a, b) => a.at.localeCompare(b.at)), added };
 }
 
+/** Like unionById, but for items that can be edited: the most recently changed copy wins. */
+function unionLatest(mine, theirs, removed) {
+  const mineIds = new Set(mine.map((x) => x.id));
+  const byId = new Map();
+  for (const x of [...mine, ...theirs]) {
+    if (removed.has(x.id)) continue;
+    const have = byId.get(x.id);
+    if (!have || x.changed > have.changed) byId.set(x.id, x);
+  }
+  const added = theirs.filter((x) => !mineIds.has(x.id) && !removed.has(x.id)).length;
+  return { list: [...byId.values()].sort((a, b) => a.at.localeCompare(b.at)), added };
+}
+
 /**
  * Combine another copy of a day into `mine` without losing anything:
  * moments, work events and notes from both (minus any removed on either side), and for "prayed"
@@ -224,9 +249,11 @@ function mergeDay(mine, theirs) {
   const noticed = unionById(mine.noticed, theirs.noticed, removed);
   mine.moments = moments.list;
   mine.work = work.list;
+  const entries = unionLatest(mine.entries, theirs.entries, removed);
   mine.noticed = noticed.list;
+  mine.entries = entries.list;
   mine.removed = [...removed];
-  const added = moments.added + work.added + noticed.added;
+  const added = moments.added + work.added + noticed.added + entries.added;
 
   const mp = mine.changed.prayed;
   const tp = theirs.changed.prayed;
@@ -268,7 +295,7 @@ export function getDay(date) {
 }
 
 export function hasContent(day) {
-  return day.prayed || day.moments.length > 0 || day.work.length > 0 || day.noticed.length > 0 || Object.values(day.reflection).some((v) => v.trim());
+  return day.prayed || day.moments.length > 0 || day.work.length > 0 || day.noticed.length > 0 || day.entries.some((e) => e.text.trim()) || Object.values(day.reflection).some((v) => v.trim());
 }
 
 /** All days with something in them, newest first. */
@@ -442,6 +469,32 @@ export function getJourney() {
 export function setJourneyStart(date) {
   if (!DATE_PATTERN.test(date)) return;
   state.journey = { start: date, changed: Date.now() };
+  save();
+}
+
+/* ---------- journal writing ---------- */
+
+/** Start a journal entry. Returns it (keep its id to update it as you write). */
+export function addEntry(date, text) {
+  const entry = { id: uid(), text, at: new Date().toISOString(), changed: Date.now() };
+  ensureDay(date).entries.push(entry);
+  save();
+  return entry;
+}
+
+export function updateEntry(date, id, text) {
+  const entry = state.days[date]?.entries.find((e) => e.id === id);
+  if (!entry || entry.text === text) return;
+  entry.text = text;
+  entry.changed = Date.now();
+  save();
+}
+
+export function removeEntry(date, id) {
+  const day = state.days[date];
+  if (!day) return;
+  day.entries = day.entries.filter((e) => e.id !== id);
+  if (!day.removed.includes(id)) day.removed.push(id);
   save();
 }
 
