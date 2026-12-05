@@ -3,16 +3,20 @@
  * Open a work event (a meeting, a hard conversation, a decision), add some
  * context if you like, and get a verse about God at work in it.
  * The verse is chosen on this device from the library in verses.js.
+ * Also a quick note of anywhere God showed up that's worth remembering.
  */
 
 import { dayKey, formatTime, relativeDay } from '../dates.js';
-import { addWork, listWork, newId, removeWork, setWorkVerse } from '../store.js';
+import {
+  addNoticed, addWork, listNoticed, listWork, newId, removeNoticed, removeWork, setWorkVerse,
+} from '../store.js';
 import { analyse, nextVerse, pickVerse, themeByKey, verseText } from '../verses.js';
 import { esc, $, flash } from '../dom.js';
 
 export const title = 'Work';
 
 const SHOWN = 30;   // how many past events to list here (the Journal has them all)
+const NOTES_SHOWN = 10;
 let openId = null;  // the event to show open (the one just added)
 
 export function render(root) {
@@ -41,6 +45,20 @@ export function render(root) {
       <p class="status" id="work-status" role="status"></p>
     </form>
 
+    <form class="card notice-form" id="notice-form" novalidate>
+      <h2 class="card-label"><label for="notice-text">Where did God show up?</label></h2>
+      <textarea id="notice-text" rows="2" maxlength="1000" aria-describedby="notice-error"
+                placeholder="Anything worth noting: a kind word, an answer, perfect timing"></textarea>
+      <p class="field-error" id="notice-error" aria-live="polite"></p>
+      <button type="submit" class="btn btn-primary btn-wide">Save note</button>
+      <p class="status" id="notice-status" role="status"></p>
+    </form>
+
+    <section aria-labelledby="notice-list-label" id="notice-section">
+      <h2 class="section-label" id="notice-list-label">God showed up</h2>
+      <ul class="moment-list" id="notice-list"></ul>
+    </section>
+
     <section aria-labelledby="work-list-label">
       <h2 class="section-label" id="work-list-label">Work events</h2>
       <div id="work-list"></div>
@@ -48,7 +66,66 @@ export function render(root) {
   `;
 
   renderList(root);
+  renderNotes(root);
   wireForm(root);
+  wireNotes(root);
+}
+
+function renderNotes(root) {
+  const list = $('#notice-list', root);
+  const notes = listNoticed(NOTES_SHOWN);
+  $('#notice-section', root).hidden = !notes.length;
+  list.innerHTML = notes.map((n) => noticeItem(n, { removable: true })).join('');
+  list.querySelectorAll('[data-remove-note]').forEach((btn) =>
+    btn.addEventListener('click', () => {
+      const note = notes.find((n) => n.id === btn.dataset.removeNote);
+      removeNoticed(note.date, note.id);
+      renderNotes(root);
+      flash($('#notice-status', root), 'Note removed.');
+      $('#notice-text', root).focus();
+    }));
+}
+
+/** One "God showed up" note (also used by the journal). */
+export function noticeItem(n, { removable = false, showDay = true } = {}) {
+  const when = showDay ? `${relativeDay(n.date)}, ${formatTime(n.at)}` : formatTime(n.at);
+  return `
+    <li class="moment notice">
+      <div class="moment-meta">
+        <span class="tag tag-notice">God showed up</span>
+        <time class="muted" datetime="${esc(n.at)}">${esc(when)}</time>
+      </div>
+      <p class="moment-text">${esc(n.text)}</p>
+      ${removable ? `<button type="button" class="icon-button" data-remove-note="${esc(n.id)}"
+          aria-label="Remove note: ${esc(n.text)}">×</button>` : ''}
+    </li>`;
+}
+
+function wireNotes(root) {
+  const form = $('#notice-form', root);
+  const text = $('#notice-text', root);
+  const error = $('#notice-error', root);
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!text.value.trim()) {
+      error.textContent = 'Write a few words about what you noticed.';
+      text.setAttribute('aria-invalid', 'true');
+      text.focus();
+      return;
+    }
+    addNoticed(dayKey(), text.value);
+    text.value = '';
+    text.removeAttribute('aria-invalid');
+    error.textContent = '';
+    renderNotes(root);
+    flash($('#notice-status', root), 'Noted. Thank God for it.');
+  });
+  text.addEventListener('input', () => {
+    if (text.value.trim()) {
+      error.textContent = '';
+      text.removeAttribute('aria-invalid');
+    }
+  });
 }
 
 function renderList(root) {

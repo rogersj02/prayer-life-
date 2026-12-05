@@ -26,6 +26,12 @@ export function exportMarkdown() {
       out.push('');
     }
 
+    if (day.noticed.length) {
+      out.push('### Where God showed up', '');
+      for (const n of day.noticed) out.push(`- ${formatTime(n.at)}: ${n.text.replace(/\s+/g, ' ')}`);
+      out.push('');
+    }
+
     if (day.work.length) {
       out.push('### Work', '');
       for (const w of day.work) {

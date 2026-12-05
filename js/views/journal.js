@@ -9,7 +9,7 @@ import { formatDay, relativeDay } from '../dates.js';
 import { listDays, peopleInJournal } from '../store.js';
 import { esc, $ } from '../dom.js';
 import { momentItem } from './today.js';
-import { workCard } from './work.js';
+import { noticeItem, workCard } from './work.js';
 import { renderSettings } from './settings.js';
 
 export const title = 'Journal';
@@ -69,9 +69,9 @@ function renderDays(root) {
 
   const shown = all
     .map((day) => {
-      // With a person filter, show only that person's moments on each day (work events are left out).
+      // With a person filter, show only that person's moments on each day (work events and notes are left out).
       if (!filters.person) return day;
-      return { ...day, moments: day.moments.filter((m) => m.who === filters.person), work: [] };
+      return { ...day, moments: day.moments.filter((m) => m.who === filters.person), work: [], noticed: [] };
     })
     .filter((day) => !filters.person || day.moments.length)
     .filter((day) => !q || searchText(day).includes(q));
@@ -82,7 +82,7 @@ function renderDays(root) {
     : '';
 
   if (!all.length) {
-    box.innerHTML = `<p class="empty card">Your days will gather here: prayers, moments, work events and evening reflections.</p>`;
+    box.innerHTML = `<p class="empty card">Your days will gather here: prayers, moments, work events, where God showed up, and evening reflections.</p>`;
     return;
   }
   if (!shown.length) {
@@ -100,6 +100,7 @@ function searchText(day) {
     relativeDay(day.date),
     ...day.moments.flatMap((m) => [m.who, m.text]),
     ...day.work.flatMap((w) => [w.title, w.context, w.verse, 'work']),
+    ...day.noticed.flatMap((n) => [n.text, 'god showed up']),
     ...Object.values(day.reflection),
   ].join(' \n ').toLowerCase();
 }
@@ -117,6 +118,8 @@ function dayCard(day) {
         </p>
       </header>
       ${day.moments.length ? `<ul class="moment-list">${day.moments.map((m) => momentItem(m)).join('')}</ul>` : ''}
+      ${day.noticed.length ? `
+        <ul class="moment-list notice-list">${day.noticed.map((n) => noticeItem(n, { showDay: false })).join('')}</ul>` : ''}
       ${day.work.length ? `
         <div class="work-list">${day.work.map((w) => workCard({ ...w, date: day.date }, { showDay: false })).join('')}</div>` : ''}
       ${reflections.length ? `

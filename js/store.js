@@ -12,8 +12,9 @@
  *       date, prayed, prayedAt,
  *       moments: [{ id, who, text, kind: "space" | "guarded", at }],
  *       work: [{ id, title, context, verse, theme, at }],  // work events and their verse
+ *       noticed: [{ id, text, at }],    // "where God showed up" notes
  *       reflection: { safety, closed, melody },
- *       removed: ["moment-id", ...],   // moments and work events you removed (so sync removes them everywhere)
+ *       removed: ["moment-id", ...],   // moments, work events and notes you removed (so sync removes them everywhere)
  *       changed: { prayed, safety, closed, melody },  // when each was last set (for sync)
  *       sample?: true                  // only on the seeded example day
  *     }
@@ -56,6 +57,7 @@ function blankDay(date) {
     prayedAt: null,
     moments: [],
     work: [],
+    noticed: [],
     reflection: Object.fromEntries(EVENING_PROMPTS.map((p) => [p.key, ''])),
     removed: [],
     changed: Object.fromEntries(FIELDS.map((f) => [f, 0])),
@@ -88,6 +90,15 @@ function cleanDay(date, raw = {}) {
           verse: String(w.verse || ''),
           theme: String(w.theme || ''),
           at: w.at || new Date(`${date}T12:00:00`).toISOString(),
+        }))
+    : [];
+  day.noticed = Array.isArray(raw.noticed)
+    ? raw.noticed
+        .filter((n) => n && typeof n.text === 'string')
+        .map((n) => ({
+          id: String(n.id || uid()),
+          text: n.text,
+          at: n.at || new Date(`${date}T12:00:00`).toISOString(),
         }))
     : [];
   for (const { key } of EVENING_PROMPTS) {
@@ -156,7 +167,7 @@ function unionById(mine, theirs, removed) {
 
 /**
  * Combine another copy of a day into `mine` without losing anything:
- * moments and work events from both (minus any removed on either side), and for "prayed"
+ * moments, work events and notes from both (minus any removed on either side), and for "prayed"
  * and each evening answer, whichever was set most recently.
  * Copies from before sync existed have no times; their answers are combined.
  * Returns { changed, added } (added = new moments).
@@ -166,10 +177,12 @@ function mergeDay(mine, theirs) {
   const removed = new Set([...mine.removed, ...theirs.removed]);
   const moments = unionById(mine.moments, theirs.moments, removed);
   const work = unionById(mine.work, theirs.work, removed);
+  const noticed = unionById(mine.noticed, theirs.noticed, removed);
   mine.moments = moments.list;
   mine.work = work.list;
+  mine.noticed = noticed.list;
   mine.removed = [...removed];
-  const added = moments.added + work.added;
+  const added = moments.added + work.added + noticed.added;
 
   const mp = mine.changed.prayed;
   const tp = theirs.changed.prayed;
@@ -211,7 +224,7 @@ export function getDay(date) {
 }
 
 export function hasContent(day) {
-  return day.prayed || day.moments.length > 0 || day.work.length > 0 || Object.values(day.reflection).some((v) => v.trim());
+  return day.prayed || day.moments.length > 0 || day.work.length > 0 || day.noticed.length > 0 || Object.values(day.reflection).some((v) => v.trim());
 }
 
 /** All days with something in them, newest first. */
@@ -323,6 +336,29 @@ export function removeWork(date, id) {
   day.work = day.work.filter((w) => w.id !== id);
   if (!day.removed.includes(id)) day.removed.push(id);
   save();
+}
+
+/** Note where God showed up. */
+export function addNoticed(date, text) {
+  const note = { id: uid(), text: text.trim(), at: new Date().toISOString() };
+  ensureDay(date).noticed.push(note);
+  save();
+  return note;
+}
+
+export function removeNoticed(date, id) {
+  const day = state.days[date];
+  if (!day) return;
+  day.noticed = day.noticed.filter((n) => n.id !== id);
+  if (!day.removed.includes(id)) day.removed.push(id);
+  save();
+}
+
+/** Recent "God showed up" notes, newest first, as [{ date, ...note }]. */
+export function listNoticed(limit = Infinity) {
+  const all = [];
+  for (const day of Object.values(state.days)) for (const n of day.noticed) all.push({ date: day.date, ...n });
+  return all.sort((a, b) => b.at.localeCompare(a.at)).slice(0, limit);
 }
 
 /** Recent work events, newest first, as [{ date, ...event }]. */

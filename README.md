@@ -9,7 +9,7 @@ A small, calm prayer companion for living out one daily prayer in how you treat 
 
 - **Morning**: pray the prayer, tap *Prayed it*, and read today's question.
 - **Today**: an anchor verse, plus quick notes on moments with your wife, boys, family, team, friends, church or anyone else.
-- **Work**: open a work event (a meeting, a hard conversation, a decision), add some context if you like, and get a Bible verse about God at work in it, with a short note on why it fits. Tap “Show another verse” for a different one. Past work events are listed there and in the Journal.
+- **Work**: open a work event (a meeting, a hard conversation, a decision), add some context if you like, and get a Bible verse about God at work in it, with a short note on why it fits. Tap “Show another verse” for a different one. Past work events are listed there and in the Journal. There's also a quick “Where did God show up?” note for anything worth remembering, at work or anywhere else; those notes appear in the Journal too.
 - **Evening**: three short reflection prompts that save as you type.
 - **Journal**: past days, search, filter by person, backup (export/import), reminder and settings.
 

@@ -310,6 +310,9 @@ fieldset { border: 0; padding: 0; margin: 0 0 1.1rem; min-width: 0; }
 .tag-space { background: var(--sky-deep); color: var(--ink); }
 .tag-guarded { background: var(--dawn); color: var(--ink); }
 .tag-prayed { background: var(--peach); color: #2a1d17; }
+.tag-notice { background: color-mix(in srgb, var(--peach) 35%, transparent); color: var(--ink); }
+.notice-form textarea { width: 100%; }
+.day .notice-list { margin-top: 1rem; }
 .tag-sample { border: 1px dashed var(--ink-soft); color: var(--ink-soft); }
 
 /* Moments */
@@ -323,6 +326,7 @@ fieldset { border: 0; padding: 0; margin: 0 0 1.1rem; min-width: 0; }
   border-left: 4px solid var(--sky-ink);
 }
 .moment-guarded { border-left-color: var(--peach); }
+.notice { border-left-color: var(--peach-ink); }
 .moment-list:has(.icon-button) .moment { padding-right: 3rem; }
 .moment-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.6rem; font-size: 0.92rem; }
 .moment-who { font-weight: 600; }
