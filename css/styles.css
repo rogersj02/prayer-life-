@@ -359,6 +359,21 @@ fieldset { border: 0; padding: 0; margin: 0 0 1.1rem; min-width: 0; }
   border-radius: 999px; background: var(--card); border: 1px solid var(--line); color: var(--ink); text-decoration: none;
 }
 .month + .month { margin-top: 0.75rem; }
+.thread-part { text-transform: none; }
+.more-threads { margin-top: 0.75rem; }
+.more-threads > summary { min-height: var(--tap); display: flex; align-items: center; cursor: pointer; font-weight: 600; }
+.area-part + .area-part { margin-top: 1rem; }
+.area-part-title { margin: 0 0 0.5rem; font-family: var(--serif); font-size: 1.05rem; font-weight: 500; }
+.area-list { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.area {
+  display: inline-flex; gap: 0.4rem; align-items: center; min-height: 2.5rem; padding: 0.3rem 0.85rem;
+  border-radius: 999px; border: 1px dashed var(--line); color: var(--ink-soft); font-size: 0.95rem;
+}
+.area-on { border-style: solid; background: var(--card); color: var(--ink); text-decoration: none; }
+.area-count {
+  min-width: 1.5rem; padding: 0 0.4rem; border-radius: 999px; text-align: center; font-weight: 600; font-size: 0.85rem;
+  background: color-mix(in srgb, var(--peach) 45%, transparent);
+}
 .month .day-title { margin-bottom: 0.2rem; }
 .tag-sample { border: 1px dashed var(--ink-soft); color: var(--ink-soft); }
 

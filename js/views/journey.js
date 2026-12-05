@@ -8,7 +8,9 @@
 
 import { addDays, dayKey, formatDay, parseKey, relativeDay } from '../dates.js';
 import { getJourney, listPrayers, prayerRhythm, realDays, setJourneyStart } from '../store.js';
-import { collectEntries, findThreads, kindLabel, recurringWords, threadVerse } from '../threads.js';
+import {
+  PARTS, THREADS, collectEntries, findThreads, kindLabel, recurringWords, threadVerse,
+} from '../threads.js';
 import { esc, $ } from '../dom.js';
 
 export const title = 'Your year';
@@ -29,7 +31,7 @@ export function render(root) {
   const { open, answered } = listPrayers();
   const prayers = [...open, ...answered];
   const entries = collectEntries(days, prayers, start, upTo);
-  const threads = findThreads(entries);
+  const threads = findThreads(entries, 1); // every area that has come up at least once
   const words = recurringWords(entries);
 
   const inYear = (iso) => { const k = dayKey(new Date(iso)); return k >= start && k <= upTo; };
@@ -79,11 +81,23 @@ export function render(root) {
 
     <section aria-labelledby="threads-label">
       <h2 class="section-label" id="threads-label">Threads</h2>
-      <p class="muted small">Themes that keep coming up in what you write. One that keeps returning may be a place
+      <p class="muted small">The areas that keep coming up in what you write. One that keeps returning may be a place
         God is at work, or calling you. Open one to see the entries behind it.</p>
       ${threads.length ? threads.slice(0, 6).map(threadCard).join('') : `
-        <p class="empty card">Threads appear once a theme comes up at least twice. Keep noting where God shows up,
-          what you’re praying for, and how your days go.</p>`}
+        <p class="empty card">Threads appear as you write. Keep noting where God shows up, what you’re praying for,
+          and what’s going on in life.</p>`}
+      ${threads.length > 6 ? `
+        <details class="more-threads" id="more-threads">
+          <summary>${threads.length - 6} more area${threads.length - 6 === 1 ? '' : 's'}</summary>
+          ${threads.slice(6).map(threadCard).join('')}
+        </details>` : ''}
+    </section>
+
+    <section aria-labelledby="areas-label">
+      <h2 class="section-label" id="areas-label">Areas of your legacy</h2>
+      <p class="muted small">Drawn from <cite>Leaving a Legacy</cite>. The number is how many times each has come up
+        this year. Tap one to open it. The quiet ones may be worth praying about too.</p>
+      ${areasHtml(threads)}
     </section>
 
     ${words.length ? `
@@ -123,6 +137,18 @@ export function render(root) {
     setJourneyStart(today);
     render(root);
   });
+  // Tapping an area opens its thread.
+  root.querySelectorAll('[data-open-thread]').forEach((a) =>
+    a.addEventListener('click', (e) => {
+      e.preventDefault();
+      const card = $(`#thread-${CSS.escape(a.dataset.openThread)}`, root);
+      if (!card) return;
+      const more = card.closest('#more-threads');
+      if (more) more.open = true;
+      card.open = true;
+      card.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      card.querySelector('summary').focus({ preventScroll: true });
+    }));
   // Tapping a word opens the Journal searching for it.
   root.querySelectorAll('[data-search]').forEach((a) =>
     a.addEventListener('click', () => sessionStorage.setItem('safe-and-seen:search', a.dataset.search)));
@@ -143,11 +169,31 @@ function daysBetween(a, b) {
   return Math.round((parseKey(b) - parseKey(a)) / 86400000);
 }
 
+/** Every area, grouped by the book's parts, with how often each has come up. */
+function areasHtml(threads) {
+  const counts = new Map(threads.map((t) => [t.key, t.entries.length]));
+  return PARTS.map((part) => `
+    <div class="area-part">
+      <h3 class="area-part-title">${esc(part.label)}</h3>
+      <ul class="area-list">
+        ${THREADS.filter((t) => t.part === part.key).map((t) => {
+          const n = counts.get(t.key) || 0;
+          return n
+            ? `<li><a href="#journey" class="area area-on" data-open-thread="${esc(t.key)}">${esc(t.label)}
+                <span class="area-count">${n}</span></a></li>`
+            : `<li><span class="area">${esc(t.label)}</span></li>`;
+        }).join('')}
+      </ul>
+    </div>`).join('');
+}
+
 function threadCard(t) {
   const recent = [...t.entries].reverse().slice(0, 5);
+  const part = PARTS.find((p) => p.key === t.part);
   return `
-    <details class="card thread">
+    <details class="card thread" id="thread-${esc(t.key)}">
       <summary>
+        <span class="thread-part muted small">${esc(part ? part.label : '')}</span>
         <span class="thread-title">${esc(t.label)}</span>
         <span class="muted small">${t.entries.length} entries · most recently ${esc(whenText(t.last))}</span>
       </summary>

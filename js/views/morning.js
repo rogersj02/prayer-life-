@@ -75,7 +75,7 @@ function verseCard(today) {
   if (v.thread) {
     const snippet = v.entry.text.length > 140 ? `${v.entry.text.slice(0, 137).trimEnd()}…` : v.entry.text;
     why = `
-      <p class="verse-why">God has been moving in <strong>${esc(v.thread.label.toLowerCase())}</strong>.
+      <p class="verse-why">God has been moving in <strong>${esc(v.thread.label)}</strong>.
         ${esc(relativeDay(v.entry.date))}, ${v.entry.kind === 'answered' ? 'God answered' : 'you noted'}:
         <q>${esc(snippet)}</q></p>
       <p class="verse-why muted">${esc(v.thread.question)}</p>
