@@ -18,10 +18,23 @@ export const title = 'Journal';
 const filters = { query: '', person: '' };
 
 export function render(root) {
+  // Arriving from a word on "Your year": search for it.
+  const wanted = sessionStorage.getItem('safe-and-seen:search');
+  if (wanted) {
+    sessionStorage.removeItem('safe-and-seen:search');
+    filters.query = wanted;
+    filters.person = '';
+  }
+
   root.innerHTML = `
     <header class="screen-head">
       <h1 class="screen-title" tabindex="-1">Journal</h1>
     </header>
+
+    <a class="card link-card" href="#journey">
+      <span class="link-card-title">Your year</span>
+      <span class="muted small">Threads, answered prayers, and where God showed up, month by month →</span>
+    </a>
 
     <div class="journal-tools" role="search">
       <div class="field">

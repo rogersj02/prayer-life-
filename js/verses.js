@@ -204,6 +204,13 @@ function find(keyword, lowerText, tokens) {
   return tokens.find((t) => t === keyword || (keyword.length >= 4 && t.startsWith(keyword))) || null;
 }
 
+/** Which of these keywords appear in the text? Returns the words as written in the text. */
+export function findWords(keywords, text) {
+  const lower = ` ${String(text || '').toLowerCase().replace(/[’']/g, '')} `;
+  const tokens = wordsIn(lower);
+  return [...new Set(keywords.map((w) => find(w, lower, tokens)).filter(Boolean))];
+}
+
 /**
  * Work out what a work event is mostly about.
  * Returns { theme, matched } where matched lists the words from the text that decided it.

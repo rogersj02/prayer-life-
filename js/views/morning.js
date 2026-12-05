@@ -1,13 +1,15 @@
 /**
  * views/morning.js — Morning (Pray)
  * The full prayer, a "Prayed it" button with a gentle rhythm count,
- * and today's question.
+ * today's question, and the prayers you're carrying (mark them answered).
  */
 
 import { PRAYER, QUESTIONS } from '../content.js';
 import { dayKey, formatDay, pickForDay } from '../dates.js';
-import { prayerRhythm, setPrayed } from '../store.js';
-import { esc, $ } from '../dom.js';
+import {
+  addPrayer, answerPrayer, listPrayers, prayerRhythm, removePrayer, setPrayed,
+} from '../store.js';
+import { esc, $, flash } from '../dom.js';
 
 export const title = 'Morning';
 
@@ -35,9 +37,111 @@ export function render(root) {
       <p class="question">${esc(question)}</p>
       <p class="card-foot"><a href="#carry">Carry it into the day →</a></p>
     </section>
+
+    <section class="card prayers" aria-labelledby="prayers-label">
+      <h2 class="card-label" id="prayers-label">Praying for</h2>
+      <form class="inline-form" id="prayer-form" novalidate>
+        <label for="prayer-text" class="visually-hidden">Something to pray for</label>
+        <input id="prayer-text" type="text" maxlength="200" autocomplete="off"
+               placeholder="Add a prayer request" aria-describedby="prayer-error">
+        <button type="submit" class="btn btn-quiet">Add</button>
+      </form>
+      <p class="field-error" id="prayer-error" aria-live="polite"></p>
+      <ul class="prayer-list" id="prayer-list"></ul>
+      <p class="status" id="prayer-status" role="status"></p>
+      <p class="card-foot"><a href="#journey">See how God is answering this year →</a></p>
+    </section>
   `;
 
   renderAction($('#pray-action', root), today);
+  renderPrayers(root);
+  wirePrayerForm(root);
+}
+
+/* ---------- prayer requests ---------- */
+
+function renderPrayers(root, focusId = null) {
+  const list = $('#prayer-list', root);
+  const { open, answered } = listPrayers();
+  if (!open.length && !answered.length) {
+    list.innerHTML = '<li class="empty">Add what’s on your heart. When God answers, mark it here.</li>';
+    return;
+  }
+  list.innerHTML = open.map((p) => `
+    <li class="prayer-item" data-id="${esc(p.id)}">
+      <p class="prayer-request">${esc(p.text)}</p>
+      <p class="muted small">Praying since ${esc(sinceText(p.at))}</p>
+      <div class="button-row">
+        <button type="button" class="btn btn-quiet" data-answer="${esc(p.id)}"
+                aria-label="Mark answered: ${esc(p.text)}">Answered</button>
+        <button type="button" class="link-button" data-remove-prayer="${esc(p.id)}"
+                aria-label="Remove prayer: ${esc(p.text)}">Remove</button>
+      </div>
+    </li>`).join('') + (answered.length ? `
+    <li class="prayer-answered-note muted small">
+      ${answered.length} answered prayer${answered.length === 1 ? '' : 's'} so far.
+      <a href="#journey">See them</a>
+    </li>` : '');
+
+  list.querySelectorAll('[data-answer]').forEach((btn) =>
+    btn.addEventListener('click', () => openAnswer(root, btn.closest('.prayer-item'), btn.dataset.answer)));
+  list.querySelectorAll('[data-remove-prayer]').forEach((btn) =>
+    btn.addEventListener('click', () => {
+      removePrayer(btn.dataset.removePrayer);
+      renderPrayers(root);
+      flash($('#prayer-status', root), 'Prayer removed.');
+      $('#prayer-text', root).focus();
+    }));
+  if (focusId) $(`[data-answer="${CSS.escape(focusId)}"]`, root)?.focus();
+}
+
+/** Ask "How did God answer?" in place, then save. */
+function openAnswer(root, item, id) {
+  const row = item.querySelector('.button-row');
+  row.outerHTML = `
+    <div class="answer-box">
+      <label for="answer-${esc(id)}">How did God answer? <span class="muted">(optional)</span></label>
+      <textarea id="answer-${esc(id)}" rows="2" maxlength="1000"></textarea>
+      <div class="button-row">
+        <button type="button" class="btn btn-primary" data-save-answer>Save answer</button>
+        <button type="button" class="btn btn-quiet" data-cancel-answer>Cancel</button>
+      </div>
+    </div>`;
+  const text = item.querySelector('textarea');
+  text.focus();
+  item.querySelector('[data-save-answer]').addEventListener('click', () => {
+    answerPrayer(id, true, text.value);
+    renderPrayers(root);
+    flash($('#prayer-status', root), 'Answered. Thank you, God.', 5000);
+    $('#prayer-text', root).focus();
+  });
+  item.querySelector('[data-cancel-answer]').addEventListener('click', () => renderPrayers(root, id));
+}
+
+function wirePrayerForm(root) {
+  const form = $('#prayer-form', root);
+  const input = $('#prayer-text', root);
+  const error = $('#prayer-error', root);
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!input.value.trim()) {
+      error.textContent = 'Write what you’re praying for.';
+      input.focus();
+      return;
+    }
+    addPrayer(input.value);
+    input.value = '';
+    error.textContent = '';
+    renderPrayers(root);
+    flash($('#prayer-status', root), 'Added. You’re not carrying it alone.');
+  });
+}
+
+/** "today", "yesterday" or "4 December". */
+function sinceText(iso) {
+  const key = dayKey(new Date(iso));
+  if (key === dayKey()) return 'today';
+  return formatDay(key).replace(/^[A-Za-z]+, /, '');
 }
 
 /** The button and the quiet line underneath it. */

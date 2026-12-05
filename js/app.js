@@ -10,12 +10,13 @@ import * as today from './views/today.js';
 import * as evening from './views/evening.js';
 import * as work from './views/work.js';
 import * as journal from './views/journal.js';
+import * as journey from './views/journey.js';
 import { seedSampleIfNeeded } from './store.js';
 import { scheduleReminder } from './reminders.js';
 import { startSync } from './sync.js';
 import { dayKey } from './dates.js';
 
-const ROUTES = { pray: morning, carry: today, work, reflect: evening, journal };
+const ROUTES = { pray: morning, carry: today, work, reflect: evening, journal, journey };
 const main = document.getElementById('main');
 let currentDay = dayKey();
 let firstRender = true;
@@ -39,8 +40,9 @@ function show() {
 
   document.body.dataset.screen = name;
   document.title = `${view.title} · Safe and Seen`;
+  const tab = view.tab || name; // e.g. "Your year" lives under the Journal tab
   document.querySelectorAll('.tabbar a').forEach((a) => {
-    if (a.dataset.route === name) a.setAttribute('aria-current', 'page');
+    if (a.dataset.route === tab) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   });
 

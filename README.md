@@ -10,6 +10,8 @@ A small, calm prayer companion for living out one daily prayer in how you treat 
 - **Morning**: pray the prayer, tap *Prayed it*, and read today's question.
 - **Today**: an anchor verse, plus quick notes on moments with your wife, boys, family, team, friends, church or anyone else.
 - **Work**: open a work event (a meeting, a hard conversation, a decision), add some context if you like, and get a Bible verse about God at work in it, with a short note on why it fits. Tap “Show another verse” for a different one. Past work events are listed there and in the Journal. There's also a quick “Where did God show up?” note for anything worth remembering, at work or anywhere else; those notes appear in the Journal too.
+- **Praying for** (on Morning): add prayer requests, and when God answers, tap **Answered** and note how.
+- **Your year** (from the Journal, Morning or Work): a year-long journey. It shows Day N of 365, how many times God showed up, answered prayers (and how long you prayed), a month-by-month record, and **threads**: themes that keep coming up across everything you write (listening, peacemaking, trust, provision, guidance, timing, family and more), each with a question to reflect on, a verse, and the entries behind it. Notes of where God showed up and answered prayers count double. Tap a recurring word to search the Journal for it. Threads come from simple word-spotting on the phone (`js/threads.js`), so open each one and judge for yourself.
 - **Evening**: three short reflection prompts that save as you type.
 - **Journal**: past days, search, filter by person, backup (export/import), reminder and settings.
 

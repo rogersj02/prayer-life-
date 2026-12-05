@@ -9,7 +9,7 @@
  * When you change any app file, bump VERSION so phones pick up the update.
  */
 
-const VERSION = 'v9';
+const VERSION = 'v10';
 const SHELL_CACHE = `safe-and-seen-shell-${VERSION}`;
 const FONT_CACHE = 'safe-and-seen-fonts';
 
@@ -28,10 +28,12 @@ const SHELL = [
   './js/crypto.js',
   './js/sync.js',
   './js/verses.js',
+  './js/threads.js',
   './js/views/morning.js',
   './js/views/today.js',
   './js/views/evening.js',
   './js/views/work.js',
+  './js/views/journey.js',
   './js/views/journal.js',
   './js/views/settings.js',
   './js/views/cloud.js',

@@ -57,6 +57,7 @@ export function render(root) {
     <section aria-labelledby="notice-list-label" id="notice-section">
       <h2 class="section-label" id="notice-list-label">God showed up</h2>
       <ul class="moment-list" id="notice-list"></ul>
+      <p class="card-foot"><a href="#journey">See the threads in your year →</a></p>
     </section>
 
     <section aria-labelledby="work-list-label">

@@ -86,7 +86,7 @@ body::before {
 }
 body[data-screen='pray']::before { background: var(--bg-pray); }
 body[data-screen='reflect']::before { background: var(--bg-reflect); }
-body[data-screen='journal']::before { background: var(--bg-journal); }
+body[data-screen='journal']::before, body[data-screen='journey']::before { background: var(--bg-journal); }
 
 a { color: var(--peach-ink); text-underline-offset: 3px; }
 
@@ -313,6 +313,53 @@ fieldset { border: 0; padding: 0; margin: 0 0 1.1rem; min-width: 0; }
 .tag-notice { background: color-mix(in srgb, var(--peach) 35%, transparent); color: var(--ink); }
 .notice-form textarea { width: 100%; }
 .day .notice-list { margin-top: 1rem; }
+
+/* Prayer requests (Morning) */
+.inline-form { display: flex; gap: 0.5rem; align-items: center; }
+.inline-form input { flex: 1; min-width: 0; }
+.prayer-list { list-style: none; padding: 0; margin: 0.75rem 0 0; }
+.prayer-item { padding: 0.75rem 0; border-top: 1px solid var(--line); }
+.prayer-request { margin: 0; font-weight: 600; }
+.prayer-item .muted.small { margin: 0.15rem 0 0; }
+.prayer-item .button-row { margin-top: 0.5rem; align-items: center; }
+.answer-box { margin-top: 0.6rem; }
+.answer-box label { display: block; margin-bottom: 0.35rem; }
+.answer-box textarea { width: 100%; min-height: 4rem; }
+.answer-box .button-row { margin-top: 0.5rem; }
+.prayer-answered-note { padding-top: 0.75rem; border-top: 1px solid var(--line); }
+
+/* Your year */
+.link-card { display: grid; gap: 0.2rem; color: inherit; text-decoration: none; }
+.link-card-title { font-family: var(--serif); font-size: 1.2rem; }
+.progress { height: 10px; border-radius: 999px; background: var(--field); border: 1px solid var(--line); overflow: hidden; }
+.progress span { display: block; height: 100%; background: var(--peach); border-radius: inherit; min-width: 4px; }
+.journey-progress .muted.small { margin: 0.5rem 0 0; }
+.tally { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6rem; margin: 0; }
+.tally div { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 0.7rem 0.6rem; }
+.tally dt { font-size: 0.8rem; color: var(--ink-soft); line-height: 1.25; }
+.tally dd { margin: 0.2rem 0 0; font-family: var(--serif); font-size: 1.6rem; }
+.thread { padding-block: 0.9rem; }
+.thread + .thread { margin-top: 0.75rem; }
+.thread summary { display: grid; gap: 0.15rem; cursor: pointer; list-style: none; padding-right: 1.5rem; position: relative; }
+.thread summary::-webkit-details-marker { display: none; }
+.thread summary::after {
+  content: ''; position: absolute; right: 0.25rem; top: 0.45rem; width: 0.5rem; height: 0.5rem;
+  border-right: 2px solid var(--ink-soft); border-bottom: 2px solid var(--ink-soft); transform: rotate(45deg);
+}
+.thread[open] summary::after { transform: rotate(-135deg); top: 0.7rem; }
+.thread-title { font-family: var(--serif); font-size: 1.15rem; }
+.thread-words { margin: 0.75rem 0 0; }
+.thread-question { margin: 0.5rem 0 0; font-style: italic; }
+.thread-entries { list-style: none; padding: 0; margin: 0.9rem 0 0; }
+.thread-entries li { padding: 0.6rem 0; border-top: 1px solid var(--line); }
+.thread-entries li p { margin: 0.25rem 0 0; }
+.word-cloud { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.word-cloud a {
+  display: inline-flex; gap: 0.35rem; align-items: center; min-height: 2.5rem; padding: 0.3rem 0.85rem;
+  border-radius: 999px; background: var(--card); border: 1px solid var(--line); color: var(--ink); text-decoration: none;
+}
+.month + .month { margin-top: 0.75rem; }
+.month .day-title { margin-bottom: 0.2rem; }
 .tag-sample { border: 1px dashed var(--ink-soft); color: var(--ink-soft); }
 
 /* Moments */

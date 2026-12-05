@@ -4,15 +4,25 @@
  * pasting into a notes app. (For a backup you can import again, use JSON.)
  */
 
-import { listDays } from './store.js';
+import { listDays, listPrayers } from './store.js';
 import { EVENING_PROMPTS, MOMENT_KINDS, PRAYER } from './content.js';
-import { formatDay, formatTime } from './dates.js';
+import { dayKey, formatDay, formatTime } from './dates.js';
 import { verseText } from './verses.js';
 
 export function exportMarkdown() {
   const out = ['# Safe and Seen: Journal', '', `> ${PRAYER.stanzas.join(' ')}`, `> (${PRAYER.source})`, ''];
   const days = listDays();
-  if (!days.length) out.push('_Nothing written yet._');
+  const { open, answered } = listPrayers();
+  if (!days.length && !open.length && !answered.length) out.push('_Nothing written yet._');
+
+  if (open.length || answered.length) {
+    out.push('## Prayers', '');
+    for (const p of open) out.push(`- ${p.text} _(praying since ${formatDay(dayKey(new Date(p.at)))})_`);
+    for (const p of answered) {
+      out.push(`- ✓ ${p.text} _(answered ${formatDay(dayKey(new Date(p.answeredAt)))})_${p.answer ? `: ${p.answer.replace(/\s+/g, ' ')}` : ''}`);
+    }
+    out.push('');
+  }
 
   for (const day of days) {
     out.push(`## ${formatDay(day.date)} (${day.date})${day.sample ? ' _sample_' : ''}`, '');

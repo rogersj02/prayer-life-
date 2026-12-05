@@ -19,6 +19,9 @@
  *       sample?: true                  // only on the seeded example day
  *     }
  *   },
+ *   prayers: [{ id, text, at, answered, answeredAt, answer, changed }],  // prayer requests
+ *   prayersRemoved: ["prayer-id", ...],
+ *   journey: { start: "2026-12-05", changed },   // the year-long journey (start day)
  *   people: ["Grandma", ...],    // custom names added by you
  *   peopleUpdatedAt: 1764...,    // when the names last changed (for sync)
  *   settings: { reminderOn, reminderTime },
@@ -43,6 +46,9 @@ function blankState() {
   return {
     version: 1,
     days: {},
+    prayers: [],
+    prayersRemoved: [],
+    journey: { start: null, changed: 0 },
     people: [],
     peopleUpdatedAt: 0,
     settings: { reminderOn: false, reminderTime: '06:30' },
@@ -110,6 +116,41 @@ function cleanDay(date, raw = {}) {
   return day;
 }
 
+function cleanPrayers(list) {
+  if (!Array.isArray(list)) return [];
+  return list
+    .filter((p) => p && typeof p.text === 'string')
+    .map((p) => ({
+      id: String(p.id || uid()),
+      text: p.text,
+      at: p.at || new Date().toISOString(),
+      answered: Boolean(p.answered),
+      answeredAt: p.answered ? (p.answeredAt || p.at || null) : null,
+      answer: typeof p.answer === 'string' ? p.answer : '',
+      changed: Number(p.changed) || 0,
+    }));
+}
+
+function cleanJourney(raw) {
+  const start = typeof raw?.start === 'string' && DATE_PATTERN.test(raw.start) ? raw.start : null;
+  return { start, changed: Number(raw?.changed) || 0 };
+}
+
+/** Combine prayer lists: all of both (minus removed); for each, the most recently changed copy. */
+function mergePrayers(theirs, theirRemoved) {
+  const before = JSON.stringify([state.prayers, state.prayersRemoved]);
+  const removed = new Set([...state.prayersRemoved, ...theirRemoved]);
+  const byId = new Map();
+  for (const p of [...state.prayers, ...theirs]) {
+    if (removed.has(p.id)) continue;
+    const have = byId.get(p.id);
+    if (!have || p.changed > have.changed) byId.set(p.id, p);
+  }
+  state.prayers = [...byId.values()].sort((a, b) => a.at.localeCompare(b.at));
+  state.prayersRemoved = [...removed];
+  return JSON.stringify([state.prayers, state.prayersRemoved]) !== before;
+}
+
 function load() {
   const state = blankState();
   try {
@@ -118,6 +159,9 @@ function load() {
     state.seeded = Boolean(saved.seeded);
     state.people = Array.isArray(saved.people) ? saved.people.map(String) : [];
     state.peopleUpdatedAt = Number(saved.peopleUpdatedAt) || 0;
+    state.prayers = cleanPrayers(saved.prayers);
+    state.prayersRemoved = Array.isArray(saved.prayersRemoved) ? saved.prayersRemoved.map(String) : [];
+    state.journey = cleanJourney(saved.journey);
     state.settings = { ...state.settings, ...(saved.settings || {}) };
     for (const [date, raw] of Object.entries(saved.days || {})) {
       if (DATE_PATTERN.test(date)) state.days[date] = cleanDay(date, raw);
@@ -338,6 +382,71 @@ export function removeWork(date, id) {
   save();
 }
 
+/* ---------- prayer requests ---------- */
+
+/** Prayer requests: still praying first (newest first), then answered (most recent first). */
+export function listPrayers() {
+  const open = state.prayers.filter((p) => !p.answered).sort((a, b) => b.at.localeCompare(a.at));
+  const answered = state.prayers.filter((p) => p.answered).sort((a, b) => b.answeredAt.localeCompare(a.answeredAt));
+  return { open, answered };
+}
+
+export function addPrayer(text) {
+  const prayer = {
+    id: uid(), text: text.trim(), at: new Date().toISOString(),
+    answered: false, answeredAt: null, answer: '', changed: Date.now(),
+  };
+  state.prayers.push(prayer);
+  save();
+  return prayer;
+}
+
+/** Mark a prayer answered (with how, if you like), or back to still praying. */
+export function answerPrayer(id, answered, answer = '') {
+  const p = state.prayers.find((x) => x.id === id);
+  if (!p) return;
+  p.answered = answered;
+  p.answeredAt = answered ? new Date().toISOString() : null;
+  p.answer = answered ? answer.trim() : '';
+  p.changed = Date.now();
+  save();
+}
+
+export function removePrayer(id) {
+  state.prayers = state.prayers.filter((p) => p.id !== id);
+  if (!state.prayersRemoved.includes(id)) state.prayersRemoved.push(id);
+  save();
+}
+
+/* ---------- the year journey ---------- */
+
+/** All real (non-sample) days, oldest first. */
+export function realDays() {
+  return Object.values(state.days)
+    .filter((d) => !d.sample && hasContent(d))
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
+
+/**
+ * The journey's first day: the one you set, else your first entry, else today.
+ * `set` says whether you've chosen it.
+ */
+export function getJourney() {
+  if (state.journey.start) return { start: state.journey.start, set: true };
+  const firstDay = realDays()[0]?.date;
+  const firstPrayer = state.prayers.map((p) => dayKey(new Date(p.at))).sort()[0];
+  const first = [firstDay, firstPrayer].filter(Boolean).sort()[0];
+  return { start: first || dayKey(), set: false };
+}
+
+export function setJourneyStart(date) {
+  if (!DATE_PATTERN.test(date)) return;
+  state.journey = { start: date, changed: Date.now() };
+  save();
+}
+
+/* ---------- where God showed up ---------- */
+
 /** Note where God showed up. */
 export function addNoticed(date, text) {
   const note = { id: uid(), text: text.trim(), at: new Date().toISOString() };
@@ -449,7 +558,8 @@ export function clearSample() {
 export function exportJSON() {
   return JSON.stringify(
     { app: 'safe-and-seen', exportedAt: new Date().toISOString(), version: 1,
-      people: state.people, days: state.days },
+      people: state.people, days: state.days,
+      prayers: state.prayers, prayersRemoved: state.prayersRemoved, journey: state.journey },
     null,
     2,
   );
@@ -488,6 +598,13 @@ export function importJSON(text) {
       }
     }
   }
+  if (Array.isArray(data.prayers)) {
+    const had = state.prayers.length;
+    mergePrayers(cleanPrayers(data.prayers), Array.isArray(data.prayersRemoved) ? data.prayersRemoved.map(String) : []);
+    newMoments += Math.max(0, state.prayers.length - had);
+  }
+  const theirJourney = cleanJourney(data.journey);
+  if (theirJourney.changed > state.journey.changed) state.journey = theirJourney;
   state.seeded = true;
   save();
   return { days: newDays, moments: newMoments };
@@ -502,7 +619,10 @@ export function importJSON(text) {
 export function syncSnapshot() {
   const days = {};
   for (const [date, day] of Object.entries(state.days)) if (!day.sample) days[date] = day;
-  return { v: 1, days, people: [...state.people], peopleUpdatedAt: state.peopleUpdatedAt };
+  return {
+    v: 1, days, people: [...state.people], peopleUpdatedAt: state.peopleUpdatedAt,
+    prayers: state.prayers, prayersRemoved: state.prayersRemoved, journey: state.journey,
+  };
 }
 
 /**
@@ -530,6 +650,15 @@ export function mergeSnapshot(remote) {
   if (remotePeopleTs > state.peopleUpdatedAt && Array.isArray(remote.people)) {
     state.people = remote.people.map(String);
     state.peopleUpdatedAt = remotePeopleTs;
+    changed = true;
+  }
+
+  if (mergePrayers(cleanPrayers(remote.prayers), Array.isArray(remote.prayersRemoved) ? remote.prayersRemoved.map(String) : [])) {
+    changed = true;
+  }
+  const theirJourney = cleanJourney(remote.journey);
+  if (theirJourney.changed > state.journey.changed) {
+    state.journey = theirJourney;
     changed = true;
   }
 
