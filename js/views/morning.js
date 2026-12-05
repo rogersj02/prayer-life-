@@ -5,10 +5,11 @@
  */
 
 import { PRAYER, QUESTIONS } from '../content.js';
-import { dayKey, formatDay, pickForDay } from '../dates.js';
+import { dayKey, formatDay, pickForDay, relativeDay } from '../dates.js';
 import {
-  addPrayer, answerPrayer, listPrayers, prayerRhythm, removePrayer, setPrayed,
+  addPrayer, answerPrayer, listPrayers, prayerRhythm, realDays, removePrayer, setPrayed,
 } from '../store.js';
+import { morningVerse } from '../threads.js';
 import { esc, $, flash } from '../dom.js';
 
 export const title = 'Morning';
@@ -31,6 +32,8 @@ export function render(root) {
     </figure>
 
     <div class="pray-action" id="pray-action"></div>
+
+    ${verseCard(today)}
 
     <section class="card" aria-labelledby="question-label">
       <h2 class="card-label" id="question-label">Today’s question</h2>
@@ -56,6 +59,36 @@ export function render(root) {
   renderAction($('#pray-action', root), today);
   renderPrayers(root);
   wirePrayerForm(root);
+}
+
+/* ---------- verse for today ---------- */
+
+/** A verse that follows where God has been moving lately. */
+function verseCard(today) {
+  const { open, answered } = listPrayers();
+  const v = morningVerse(realDays(), [...open, ...answered], today);
+  let why;
+  if (v.thread) {
+    const snippet = v.entry.text.length > 140 ? `${v.entry.text.slice(0, 137).trimEnd()}…` : v.entry.text;
+    why = `
+      <p class="verse-why">God has been moving in <strong>${esc(v.thread.label.toLowerCase())}</strong>.
+        ${esc(relativeDay(v.entry.date))}, ${v.entry.kind === 'answered' ? 'God answered' : 'you noted'}:
+        <q>${esc(snippet)}</q></p>
+      <p class="verse-why muted">${esc(v.thread.question)}</p>
+      <p class="card-foot"><a href="#journey">See the threads in your year →</a></p>`;
+  } else {
+    why = `<p class="verse-why muted">God is already at work. As you note where he shows up and how he answers
+      prayer, this verse will follow where he’s moving.</p>`;
+  }
+  return `
+    <section class="card" aria-labelledby="mverse-label">
+      <h2 class="card-label" id="mverse-label">Verse for today</h2>
+      <figure class="verse">
+        <blockquote><p>${esc(v.text)}</p></blockquote>
+        <figcaption>${esc(v.ref)} <span class="muted">(NIV)</span></figcaption>
+      </figure>
+      ${why}
+    </section>`;
 }
 
 /* ---------- prayer requests ---------- */

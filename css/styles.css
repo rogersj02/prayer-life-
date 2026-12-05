@@ -403,6 +403,8 @@ fieldset { border: 0; padding: 0; margin: 0 0 1.1rem; min-width: 0; }
 }
 .rhythm { margin: 0.6rem 0 0; color: var(--ink-soft); }
 .question { margin: 0; font-size: 1.3rem; line-height: 1.4; }
+.verse-why { margin: 0.75rem 0 0; font-size: 0.98rem; }
+.verse-why q { font-style: italic; }
 
 /* Today */
 .verse { margin-inline: 0; }

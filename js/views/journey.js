@@ -154,8 +154,8 @@ function threadCard(t) {
       <p class="thread-words muted small">You wrote: ${t.words.map((w) => `“${esc(w)}”`).join(', ')}</p>
       <p class="thread-question">${esc(t.question)}</p>
       <figure class="verse work-verse">
-        <blockquote><p>${esc(threadVerse(t.verse))}</p></blockquote>
-        <figcaption>${esc(t.verse)} <span class="muted">(NIV)</span></figcaption>
+        <blockquote><p>${esc(threadVerse(t.verses[0]))}</p></blockquote>
+        <figcaption>${esc(t.verses[0])} <span class="muted">(NIV)</span></figcaption>
       </figure>
       <ul class="thread-entries">
         ${recent.map((e) => `
