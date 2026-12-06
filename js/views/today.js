@@ -3,7 +3,7 @@
  * The day's anchor verse, a quick way to note a "moment", and today's list.
  */
 
-import { VERSES, MOMENT_KINDS } from '../content.js';
+import { VERSES, MOMENT_KINDS, DEFAULT_KIND } from '../content.js';
 import { dayKey, pickForDay, formatTime } from '../dates.js';
 import { addMoment, addPerson, allPeople, getDay, removeMoment } from '../store.js';
 import { esc, $, flash } from '../dom.js';
@@ -45,11 +45,11 @@ export function render(root) {
       </div>
 
       <fieldset>
-        <legend>How did I show up?</legend>
-        <div class="segmented">
-          ${Object.entries(MOMENT_KINDS).map(([kind, k], i) => `
-            <label class="segment segment-${kind}">
-              <input type="radio" name="kind" value="${kind}" ${i === 0 ? 'checked' : ''}>
+        <legend>How did I show up? <span class="muted">(optional)</span></legend>
+        <div class="chips kind-chips">
+          ${Object.entries(MOMENT_KINDS).map(([kind, k]) => `
+            <label class="chip kind-chip kind-${k.tone}">
+              <input type="radio" name="kind" value="${kind}">
               <span>${esc(k.label)}</span>
             </label>`).join('')}
         </div>
@@ -100,10 +100,10 @@ function renderList(root, today) {
 /** Shared markup for one moment (also used by the journal). */
 export function momentItem(m, removable = false) {
   return `
-    <li class="moment moment-${m.kind}">
+    <li class="moment moment-${MOMENT_KINDS[m.kind].tone}">
       <div class="moment-meta">
         <span class="moment-who">${esc(m.who)}</span>
-        <span class="tag tag-${m.kind}">${esc(MOMENT_KINDS[m.kind].short)}</span>
+        <span class="tag tag-${MOMENT_KINDS[m.kind].tone}">${esc(MOMENT_KINDS[m.kind].short)}</span>
         <time class="muted" datetime="${esc(m.at)}">${esc(formatTime(m.at))}</time>
       </div>
       <p class="moment-text">${esc(m.text)}</p>
@@ -128,8 +128,9 @@ function wireForm(root, today) {
     }
     const who = form.elements.who.value || 'Other';
     lastWho = who;
-    addMoment(today, { who, text, kind: form.elements.kind.value });
+    addMoment(today, { who, text, kind: form.elements.kind.value || DEFAULT_KIND });
     input.value = '';
+    form.querySelectorAll('input[name="kind"]').forEach((r) => { r.checked = false; });
     input.removeAttribute('aria-invalid');
     error.textContent = '';
     renderList(root, today);

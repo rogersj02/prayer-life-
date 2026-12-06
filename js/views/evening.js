@@ -13,8 +13,6 @@ export const title = 'Evening';
 export function render(root) {
   const today = dayKey();
   const day = getDay(today);
-  const madeSpace = day.moments.filter((m) => m.kind === 'space').length;
-  const guarded = day.moments.length - madeSpace;
 
   root.innerHTML = `
     <header class="screen-head">
@@ -24,7 +22,7 @@ export function render(root) {
     </header>
 
     ${day.moments.length ? `
-      <p class="card day-glance">${esc(glance(madeSpace, guarded))} <a href="#carry">See them</a></p>` : ''}
+      <p class="card day-glance">${esc(glance(day.moments))} <a href="#carry">See them</a></p>` : ''}
 
     <form class="card reflect-form" id="reflect-form">
       ${EVENING_PROMPTS.map((p) => `
@@ -64,14 +62,22 @@ export function render(root) {
   root.querySelectorAll('textarea').forEach(autoGrow);
 }
 
-/** "Today you noted 1 moment where you made space." (leaves out any zero) */
-function glance(space, guarded) {
-  const moments = (n) => `${n} moment${n === 1 ? '' : 's'}`;
-  const spaceText = `where you ${MOMENT_KINDS.space.short.toLowerCase()}`;
-  const guardedText = `where you ${MOMENT_KINDS.guarded.short.toLowerCase()}`;
-  if (!guarded) return `Today you noted ${moments(space)} ${spaceText}.`;
-  if (!space) return `Today you noted ${moments(guarded)} ${guardedText}.`;
-  return `Today you noted ${moments(space + guarded)}: ${space} ${spaceText} and ${guarded} ${guardedText}.`;
+/**
+ * "Today you noted 1 moment: made space."
+ * "Today you noted 3 moments: made space (2) and rushed to fix (1)."
+ */
+function glance(moments) {
+  const counts = new Map();
+  for (const m of moments) counts.set(m.kind, (counts.get(m.kind) || 0) + 1);
+  const parts = Object.keys(MOMENT_KINDS)
+    .filter((k) => counts.has(k))
+    .map((k) => {
+      const label = MOMENT_KINDS[k].short.toLowerCase();
+      return [...counts.values()].some((c) => c > 1) ? `${label} (${counts.get(k)})` : label;
+    });
+  const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0];
+  const n = moments.length;
+  return `Today you noted ${n} moment${n === 1 ? '' : 's'}: ${list}.`;
 }
 
 /** Let a textarea grow with its content so nothing is hidden. */

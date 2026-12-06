@@ -49,10 +49,24 @@ export const DEFAULT_PEOPLE = ['Wife', 'Boys', 'Family', 'Team', 'Friends', 'Chu
 export const OTHER_PERSON = 'Other';
 
 /** How a moment went. Worded to describe, never to judge. */
+/**
+ * "How did I show up?" options. `tone` sets the colour: open (I made room
+ * for them), closed (I shut down or pushed), or neutral. To add one, give it
+ * a new key here; old moments keep the kind they were saved with.
+ */
 export const MOMENT_KINDS = {
-  space: { label: 'I made space', short: 'Made space' },
-  guarded: { label: 'I got guarded / tried to fix', short: 'Got guarded' },
+  space: { label: 'Made space', short: 'Made space', tone: 'open' },
+  listened: { label: 'Listened well', short: 'Listened well', tone: 'open' },
+  present: { label: 'Stayed present', short: 'Stayed present', tone: 'open' },
+  encouraged: { label: 'Encouraged', short: 'Encouraged', tone: 'open' },
+  distracted: { label: 'Distracted', short: 'Distracted', tone: 'closed' },
+  fix: { label: 'Rushed to fix', short: 'Rushed to fix', tone: 'closed' },
+  guarded: { label: 'Got guarded', short: 'Got guarded', tone: 'closed' },
+  short: { label: 'Got short', short: 'Got short', tone: 'closed' },
+  noted: { label: 'Just noting it', short: 'Noted', tone: 'neutral' },
 };
+/** Used when no option is chosen, or for a kind this version doesn't know. */
+export const DEFAULT_KIND = 'noted';
 
 /** Evening reflection prompts. `key` is the storage field name. */
 export const EVENING_PROMPTS = [

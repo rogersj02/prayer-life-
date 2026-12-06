@@ -289,6 +289,9 @@ fieldset { border: 0; padding: 0; margin: 0 0 1.1rem; min-width: 0; }
   background: var(--field);
 }
 .segment-space input:checked + span { background: var(--sky-deep); border-color: var(--sky-ink); font-weight: 600; }
+.kind-open input:checked + span { background: var(--sky-deep); border-color: var(--sky-ink); color: var(--ink); }
+.kind-closed input:checked + span { background: var(--dawn); border-color: var(--peach); color: var(--ink); }
+.kind-neutral input:checked + span { background: var(--field); border-color: var(--ink-soft); color: var(--ink); }
 .segment-guarded input:checked + span { background: var(--dawn); border-color: var(--peach); font-weight: 600; }
 .segment input:focus-visible + span { outline: 3px solid var(--peach-ink); outline-offset: 2px; }
 
@@ -308,7 +311,9 @@ fieldset { border: 0; padding: 0; margin: 0 0 1.1rem; min-width: 0; }
   letter-spacing: 0.02em;
 }
 .tag-space { background: var(--sky-deep); color: var(--ink); }
-.tag-guarded { background: var(--dawn); color: var(--ink); }
+.tag-guarded, .tag-closed { background: var(--dawn); color: var(--ink); }
+.tag-open { background: var(--sky-deep); color: var(--ink); }
+.tag-neutral { background: var(--field); color: var(--ink); border: 1px solid var(--line); }
 .tag-prayed { background: var(--peach); color: #2a1d17; }
 .tag-notice { background: color-mix(in srgb, var(--peach) 35%, transparent); color: var(--ink); }
 .notice-form textarea { width: 100%; }
@@ -387,7 +392,8 @@ fieldset { border: 0; padding: 0; margin: 0 0 1.1rem; min-width: 0; }
   border: 1px solid var(--line);
   border-left: 4px solid var(--sky-ink);
 }
-.moment-guarded { border-left-color: var(--peach); }
+.moment-guarded, .moment-closed { border-left-color: var(--peach); }
+.moment-neutral { border-left-color: var(--line); }
 .notice { border-left-color: var(--peach-ink); }
 .moment-list:has(.icon-button) .moment { padding-right: 3rem; }
 .moment-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.6rem; font-size: 0.92rem; }

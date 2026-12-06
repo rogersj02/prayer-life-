@@ -10,7 +10,7 @@
  *   days: {
  *     "2026-12-04": {
  *       date, prayed, prayedAt,
- *       moments: [{ id, who, text, kind: "space" | "guarded", at }],
+ *       moments: [{ id, who, text, kind (see MOMENT_KINDS), at }],
  *       work: [{ id, title, context, verse, theme, at }],  // work events and their verse
  *       noticed: [{ id, text, at }],    // "where God showed up" notes
  *       entries: [{ id, text, at, changed }],  // free journal writing
@@ -33,7 +33,7 @@
  * that what you removed stays removed on your other devices.
  */
 
-import { DEFAULT_PEOPLE, OTHER_PERSON, EVENING_PROMPTS } from './content.js';
+import { DEFAULT_PEOPLE, OTHER_PERSON, EVENING_PROMPTS, MOMENT_KINDS, DEFAULT_KIND } from './content.js';
 import { dayKey, addDays } from './dates.js';
 
 const STORAGE_KEY = 'safe-and-seen:v1';
@@ -84,7 +84,7 @@ function cleanDay(date, raw = {}) {
           id: String(m.id || uid()),
           who: String(m.who || OTHER_PERSON),
           text: m.text,
-          kind: m.kind === 'guarded' ? 'guarded' : 'space',
+          kind: MOMENT_KINDS[m.kind] ? m.kind : DEFAULT_KIND,
           at: m.at || new Date(`${date}T12:00:00`).toISOString(),
         }))
     : [];
@@ -364,7 +364,7 @@ export function addMoment(date, { who, text, kind }) {
     id: uid(),
     who,
     text: text.trim(),
-    kind: kind === 'guarded' ? 'guarded' : 'space',
+    kind: MOMENT_KINDS[kind] ? kind : DEFAULT_KIND,
     at: new Date().toISOString(),
   });
   save();
