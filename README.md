@@ -84,6 +84,10 @@ In the Journal writer, tap **📷 Add a photo of my handwritten page**. Photos a
 (IndexedDB); with cloud sync on, each is encrypted before upload. Type or paste what the page says (iPhone Live
 Text works well) and it joins search, threads and Your year like any other entry.
 
+Each page is stored at about 150 to 300 KB. With cloud sync on, photos older than 30 days are cleared from the
+phone (they stay in the cloud and download again when opened). **Journal → Keep → Space on this phone** shows
+what the app uses and has a **Free up space now** button.
+
 ## For counseling
 
 Your year has a **For counseling** section: entries from the last 30 days that may be worth talking through,
