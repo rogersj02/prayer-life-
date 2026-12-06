@@ -61,8 +61,8 @@ export function counselSignals(entries, counsel) {
     const close = (e.kind === 'moment' && CLOSE_PEOPLE.has(e.who))
       || findWords(RELATION_WORDS, e.text).length > 0;
     const item = { ...e, brought: counsel.brought.includes(e.id) };
-    if (hard.length) struggles.push({ ...item, words: [...new Set(hard)] });
-    else if (good.length && close) fruit.push({ ...item, words: good });
+    if (hard.length) struggles.push({ ...item, group: 'worth bringing', words: [...new Set(hard)] });
+    else if (good.length && close) fruit.push({ ...item, group: 'fruit to celebrate', words: good });
   }
   const newest = (a, b) => String(b.at).localeCompare(String(a.at));
   return { struggles: struggles.sort(newest), fruit: fruit.sort(newest) };
@@ -73,5 +73,5 @@ export function counselText(item, kindLabel, dateLabel) {
   const head = [`${dateLabel} (${kindLabel})`];
   if (item.who) head.push(`With: ${item.who}`);
   if (item.prompt) head.push(item.prompt);
-  return [...head, item.text.trim(), '', '(From Safe and Seen)'].join('\n');
+  return [...head, item.text.trim(), '', `(From Safe and Seen · ${item.date} · ${item.group})`].join('\n');
 }
