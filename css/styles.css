@@ -399,6 +399,8 @@ fieldset { border: 0; padding: 0; margin: 0 0 1.1rem; min-width: 0; }
 .moment-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.6rem; font-size: 0.92rem; }
 .moment-who { font-weight: 600; }
 .moment-text { margin: 0.25rem 0 0; }
+.moment-note { margin: 0.35rem 0 0; white-space: pre-wrap; color: var(--ink-soft); }
+.moment-form textarea { width: 100%; min-height: 120px; line-height: 1.5; }
 
 .empty { color: var(--ink-soft); font-style: italic; }
 .moment-list .empty { padding: 0.5rem 0; }

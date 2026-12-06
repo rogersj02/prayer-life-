@@ -40,8 +40,14 @@ export function render(root) {
       <div class="field">
         <label for="moment-text">What happened?</label>
         <input id="moment-text" name="text" type="text" maxlength="200" autocomplete="off"
-               placeholder="One line is enough" aria-describedby="moment-error">
+               placeholder="A short headline, e.g. Fishing with the boys" aria-describedby="moment-error">
         <p class="field-error" id="moment-error" aria-live="polite"></p>
+      </div>
+
+      <div class="field">
+        <label for="moment-note">Tell more <span class="muted">(optional)</span></label>
+        <textarea id="moment-note" name="note" rows="4" maxlength="3000"
+                  placeholder="How it went, what you felt, what you noticed about them"></textarea>
       </div>
 
       <fieldset>
@@ -107,6 +113,7 @@ export function momentItem(m, removable = false) {
         <time class="muted" datetime="${esc(m.at)}">${esc(formatTime(m.at))}</time>
       </div>
       <p class="moment-text">${esc(m.text)}</p>
+      ${m.note ? `<p class="moment-note">${esc(m.note)}</p>` : ''}
       ${removable ? `<button type="button" class="icon-button" data-remove="${esc(m.id)}"
           aria-label="Remove moment: ${esc(m.text)}">×</button>` : ''}
     </li>`;
@@ -128,14 +135,19 @@ function wireForm(root, today) {
     }
     const who = form.elements.who.value || 'Other';
     lastWho = who;
-    addMoment(today, { who, text, kind: form.elements.kind.value || DEFAULT_KIND });
+    const note = $('#moment-note', root);
+    addMoment(today, { who, text, note: note.value, kind: form.elements.kind.value || DEFAULT_KIND });
     input.value = '';
+    note.value = '';
+    autoGrow(note);
     form.querySelectorAll('input[name="kind"]').forEach((r) => { r.checked = false; });
     input.removeAttribute('aria-invalid');
     error.textContent = '';
     renderList(root, today);
     flash($('#moment-status', root), 'Saved. Thank you for noticing.');
   });
+
+  $('#moment-note', root).addEventListener('input', (e) => autoGrow(e.target));
 
   input.addEventListener('input', () => {
     if (input.value.trim()) {
@@ -145,6 +157,12 @@ function wireForm(root, today) {
   });
 
   wireAddPerson(root);
+}
+
+/** Let a textarea grow with its content so nothing is hidden. */
+function autoGrow(el) {
+  el.style.height = 'auto';
+  el.style.height = `${Math.max(el.scrollHeight + 2, 120)}px`;
 }
 
 /** "+ Add a name" turns into a small inline field, without touching the rest of the form. */

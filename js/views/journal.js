@@ -116,7 +116,7 @@ function searchText(day) {
     day.date,
     formatDay(day.date),
     relativeDay(day.date),
-    ...day.moments.flatMap((m) => [m.who, m.text]),
+    ...day.moments.flatMap((m) => [m.who, m.text, m.note]),
     ...day.work.flatMap((w) => [w.title, w.context, w.verse, 'work']),
     ...day.noticed.flatMap((n) => [n.text, 'god showed up']),
     ...day.entries.map((e) => e.text),

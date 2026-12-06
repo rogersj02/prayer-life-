@@ -32,6 +32,7 @@ export function exportMarkdown() {
       out.push('### Moments', '');
       for (const m of day.moments) {
         out.push(`- ${formatTime(m.at)}, **${m.who}**: ${m.text} _(${MOMENT_KINDS[m.kind].short.toLowerCase()})_`);
+        if (m.note) out.push(`  ${m.note.trim().replace(/\s*\n\s*/g, ' ')}`);
       }
       out.push('');
     }

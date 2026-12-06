@@ -10,7 +10,7 @@
  *   days: {
  *     "2026-12-04": {
  *       date, prayed, prayedAt,
- *       moments: [{ id, who, text, kind (see MOMENT_KINDS), at }],
+ *       moments: [{ id, who, text, note, kind (see MOMENT_KINDS), at }],
  *       work: [{ id, title, context, verse, theme, at }],  // work events and their verse
  *       noticed: [{ id, text, at }],    // "where God showed up" notes
  *       entries: [{ id, text, at, changed }],  // free journal writing
@@ -84,6 +84,7 @@ function cleanDay(date, raw = {}) {
           id: String(m.id || uid()),
           who: String(m.who || OTHER_PERSON),
           text: m.text,
+          note: typeof m.note === 'string' ? m.note : '',
           kind: MOMENT_KINDS[m.kind] ? m.kind : DEFAULT_KIND,
           at: m.at || new Date(`${date}T12:00:00`).toISOString(),
         }))
@@ -359,11 +360,12 @@ export function setPrayed(date, prayed) {
   save();
 }
 
-export function addMoment(date, { who, text, kind }) {
+export function addMoment(date, { who, text, kind, note = '' }) {
   ensureDay(date).moments.push({
     id: uid(),
     who,
     text: text.trim(),
+    note: note.trim(),
     kind: MOMENT_KINDS[kind] ? kind : DEFAULT_KIND,
     at: new Date().toISOString(),
   });

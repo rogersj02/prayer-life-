@@ -320,7 +320,7 @@ export function collectEntries(days, prayers, start, end) {
     }
     for (const n of day.noticed) out.push({ date: day.date, at: n.at, kind: 'noticed', text: n.text });
     for (const w of day.work) out.push({ date: day.date, at: w.at, kind: 'work', text: [w.title, w.context].filter(Boolean).join('. ') });
-    for (const m of day.moments) out.push({ date: day.date, at: m.at, kind: 'moment', text: m.text, who: m.who });
+    for (const m of day.moments) out.push({ date: day.date, at: m.at, kind: 'moment', text: [m.text, m.note].filter(Boolean).join('. '), who: m.who });
     for (const { key, label } of EVENING_PROMPTS) {
       const text = day.reflection[key].trim();
       if (text) out.push({ date: day.date, at: `${day.date}T21:00:00`, kind: 'reflection', text, prompt: label });
