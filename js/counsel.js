@@ -6,7 +6,7 @@
  * feeling respected or supported).
  *
  * The built-in words are deliberately general, because this code is public.
- * Your own words (Journal → Keep → For counseling) are saved, encrypted,
+ * Your own words (Your year → For counseling) are saved, encrypted,
  * with your journal, and are added to these.
  */
 

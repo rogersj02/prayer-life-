@@ -88,7 +88,7 @@ Text works well) and it joins search, threads and Your year like any other entry
 
 Your year has a **For counseling** section: entries from the last 30 days that may be worth talking through,
 and fruit worth celebrating. Each can be copied as text or marked as brought. Built-in words are general on
-purpose (this code is public); add your own words and a link to your counseling notes in Journal → Keep.
+purpose (this code is public); add your own words and a link to your counseling notes right there.
 They are stored with your journal, never in the code.
 
 ## Back up your journal

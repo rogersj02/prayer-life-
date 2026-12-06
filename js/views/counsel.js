@@ -6,7 +6,7 @@
  */
 
 import { addDays, dayKey, relativeDay, formatDay } from '../dates.js';
-import { getCounsel, listPrayers, realDays, setBrought } from '../store.js';
+import { getCounsel, listPrayers, realDays, setBrought, updateCounsel } from '../store.js';
 import { collectEntries, kindLabel } from '../threads.js';
 import { counselSignals, counselText } from '../counsel.js';
 import { esc, $, copyText, flash } from '../dom.js';
@@ -27,8 +27,25 @@ export function renderCounsel(box) {
     <h2 class="section-label" id="counsel-label">For counseling</h2>
     <p class="muted small">From the last ${WINDOW} days: things that may be worth talking through, and good things
       worth naming too. Copy one to paste into your counseling notes.</p>
-    ${counsel.link ? `<p><a class="btn btn-quiet" href="${esc(counsel.link)}" target="_blank" rel="noopener">Open Counseling Themes ↗</a></p>`
-      : '<p class="muted small">Add your Counseling Themes link in Journal → Keep → For counseling to open it from here.</p>'}
+    ${counsel.link ? `<p><a class="btn btn-quiet" id="counsel-open" href="${esc(counsel.link)}" target="_blank" rel="noopener">Open Counseling Themes ↗</a></p>` : ''}
+    <details class="card counsel-setup"${counsel.link ? '' : ' open'}>
+      <summary>${counsel.link ? 'Change link and words' : 'Link your Counseling Themes page'}</summary>
+      <div class="field">
+        <label for="counsel-link">Counseling Themes link</label>
+        <input id="counsel-link" type="url" inputmode="url" placeholder="https://claude.ai/artifact/…" value="${esc(counsel.link)}">
+      </div>
+      <div class="field">
+        <label for="counsel-words">Your own words worth bringing (optional)</label>
+        <textarea id="counsel-words" rows="2" placeholder="Words or phrases, separated by commas">${esc(counsel.words.join(', '))}</textarea>
+      </div>
+      <div class="field">
+        <label for="counsel-fruit">Your own words for fruit to celebrate (optional)</label>
+        <textarea id="counsel-fruit" rows="2" placeholder="Words or phrases, separated by commas">${esc(counsel.fruitWords.join(', '))}</textarea>
+      </div>
+      <p class="muted small">Kept with your journal (encrypted if cloud sync is on).</p>
+      <button type="button" class="btn btn-primary" id="save-counsel">Save</button>
+      <p class="status" id="counsel-save-status" role="status"></p>
+    </details>
     <h3 class="area-part-title">Worth bringing${waiting.length ? ` <span class="area-count">${waiting.length}</span>` : ''}</h3>
     ${struggles.length ? `<ul class="counsel-list">${struggles.slice(0, 12).map(item).join('')}</ul>`
       : '<p class="empty card">Nothing flagged lately.</p>'}
@@ -37,6 +54,19 @@ export function renderCounsel(box) {
       : '<p class="empty card">When you write about closeness, laughter or feeling supported at home, it gathers here.</p>'}
     <p class="status" role="status" id="counsel-status"></p>
   `;
+
+  const list = (id) => $(id, box).value.split(/[,\n]/).map((w) => w.trim().toLowerCase()).filter(Boolean);
+  $('#save-counsel', box).addEventListener('click', () => {
+    const link = $('#counsel-link', box).value.trim();
+    if (link && !/^https:\/\//.test(link)) {
+      flash($('#counsel-save-status', box), 'The link needs to start with https://');
+      return;
+    }
+    updateCounsel({ link, words: list('#counsel-words'), fruitWords: list('#counsel-fruit') });
+    renderCounsel(box);
+    flash($('#counsel-status', box), 'Saved.');
+    ($('#counsel-open', box) || $('#counsel-label', box))?.focus();
+  });
 
   box.querySelectorAll('[data-copy-counsel]').forEach((btn) =>
     btn.addEventListener('click', async () => {

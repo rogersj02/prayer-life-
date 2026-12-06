@@ -218,7 +218,7 @@ h1, h2, h3, .prayer-text, .question, .verse blockquote, .closing, .day-title {
   margin-bottom: 0.4rem;
   font-weight: 600;
 }
-input[type='text'], input[type='search'], input[type='time'], input[type='password'], select, textarea {
+input[type='text'], input[type='search'], input[type='time'], input[type='password'], input[type='url'], input[type='date'], select, textarea {
   width: 100%;
   min-height: var(--tap);
   padding: 0.65rem 0.85rem;
@@ -620,4 +620,6 @@ dialog.photo-viewer .viewer-close { position: fixed; top: calc(env(safe-area-ins
 .counsel-item { margin: 0; }
 .counsel-text { white-space: pre-wrap; margin: .35rem 0; }
 .counsel-done { opacity: .65; }
+.counsel-setup summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
+.counsel-setup .field { margin-top: .75rem; }
 .btn-small { min-height: 40px; padding: .4rem .8rem; font-size: .9rem; }
