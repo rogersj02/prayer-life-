@@ -15,6 +15,8 @@
  *       noticed: [{ id, text, at }],    // "where God showed up" notes
  *       entries: [{ id, text, at, changed }],  // free journal writing
  *       pages: [{ id, text, at, changed }],    // photos of handwritten pages (images live in photos.js)
+ *       repents: [{ id, at, who, text, drivers: [], led, prayer, status: open|repaired|god,
+ *                   repair: { actions: [], text, grace, next, at } | null, changed }],  // Repentance & repair
  *       reflection: { safety, closed, melody },
  *       removed: ["moment-id", ...],   // moments, work events and notes you removed (so sync removes them everywhere)
  *       changed: { prayed, safety, closed, melody },  // when each was last set (for sync)
@@ -35,7 +37,9 @@
  * that what you removed stays removed on your other devices.
  */
 
-import { DEFAULT_PEOPLE, OTHER_PERSON, EVENING_PROMPTS, MOMENT_KINDS, DEFAULT_KIND } from './content.js';
+import {
+  DEFAULT_PEOPLE, OTHER_PERSON, EVENING_PROMPTS, MOMENT_KINDS, DEFAULT_KIND, DRIVERS, REPAIR_ACTIONS, REPAIR_STATUS,
+} from './content.js';
 import { dayKey, addDays } from './dates.js';
 
 const STORAGE_KEY = 'safe-and-seen:v1';
@@ -70,6 +74,7 @@ function blankDay(date) {
     noticed: [],
     entries: [],
     pages: [],
+    repents: [],
     reflection: Object.fromEntries(EVENING_PROMPTS.map((p) => [p.key, ''])),
     removed: [],
     changed: Object.fromEntries(FIELDS.map((f) => [f, 0])),
@@ -123,6 +128,9 @@ function cleanDay(date, raw = {}) {
           at: p.at || new Date(`${date}T12:00:00`).toISOString(),
           changed: Number(p.changed) || 0,
         }))
+    : [];
+  day.repents = Array.isArray(raw.repents)
+    ? raw.repents.filter((r) => r && typeof r.text === 'string').map((r) => cleanRepent(date, r))
     : [];
   day.entries = Array.isArray(raw.entries)
     ? raw.entries
@@ -236,6 +244,29 @@ function uid() {
 }
 
 /** Get a day for editing, creating it if needed. */
+function cleanRepent(date, r) {
+  const keys = (v, allowed) => (Array.isArray(v) ? v.filter((k) => allowed[k]) : []);
+  const rep = r.repair && typeof r.repair === 'object' ? r.repair : null;
+  return {
+    id: String(r.id || uid()),
+    at: r.at || new Date(`${date}T12:00:00`).toISOString(),
+    who: typeof r.who === 'string' ? r.who : '',
+    text: r.text,
+    drivers: keys(r.drivers, DRIVERS),
+    led: typeof r.led === 'string' ? r.led : '',
+    prayer: typeof r.prayer === 'string' ? r.prayer : '',
+    status: REPAIR_STATUS[r.status] ? r.status : 'open',
+    repair: rep ? {
+      actions: keys(rep.actions, REPAIR_ACTIONS),
+      text: typeof rep.text === 'string' ? rep.text : '',
+      grace: typeof rep.grace === 'string' ? rep.grace : '',
+      next: typeof rep.next === 'string' ? rep.next : '',
+      at: rep.at || null,
+    } : null,
+    changed: Number(r.changed) || 0,
+  };
+}
+
 function ensureDay(date) {
   if (!state.days[date]) state.days[date] = blankDay(date);
   return state.days[date];
@@ -282,11 +313,13 @@ function mergeDay(mine, theirs) {
   mine.work = work.list;
   const entries = unionLatest(mine.entries, theirs.entries, removed);
   const pages = unionLatest(mine.pages, theirs.pages, removed);
+  const repents = unionLatest(mine.repents, theirs.repents, removed);
   mine.pages = pages.list;
+  mine.repents = repents.list;
   mine.noticed = noticed.list;
   mine.entries = entries.list;
   mine.removed = [...removed];
-  const added = moments.added + work.added + noticed.added + entries.added + pages.added;
+  const added = moments.added + work.added + noticed.added + entries.added + pages.added + repents.added;
 
   const mp = mine.changed.prayed;
   const tp = theirs.changed.prayed;
@@ -328,7 +361,7 @@ export function getDay(date) {
 }
 
 export function hasContent(day) {
-  return day.prayed || day.moments.length > 0 || day.work.length > 0 || day.noticed.length > 0 || day.entries.some((e) => e.text.trim()) || day.pages.length > 0 || Object.values(day.reflection).some((v) => v.trim());
+  return day.prayed || day.moments.length > 0 || day.work.length > 0 || day.noticed.length > 0 || day.entries.some((e) => e.text.trim()) || day.pages.length > 0 || day.repents.length > 0 || Object.values(day.reflection).some((v) => v.trim());
 }
 
 /** All days with something in them, newest first. */
@@ -530,6 +563,56 @@ export function removeEntry(date, id) {
   day.entries = day.entries.filter((e) => e.id !== id);
   if (!day.removed.includes(id)) day.removed.push(id);
   save();
+}
+
+/* ---------- Repentance & repair ---------- */
+
+/** Log a time I went my own way. Returns the entry. */
+export function addRepent(date, { who = '', text, drivers = [], led = '', prayer = '' }) {
+  const entry = cleanRepent(date, {
+    id: uid(), at: new Date().toISOString(), who, text: text.trim(), drivers, led: led.trim(), prayer: prayer.trim(),
+    status: 'open', repair: null, changed: Date.now(),
+  });
+  ensureDay(date).repents.push(entry);
+  save();
+  return entry;
+}
+
+/** Change what was logged (who, text, drivers, led, prayer). */
+export function updateRepent(date, id, patch) {
+  const entry = state.days[date]?.repents.find((r) => r.id === id);
+  if (!entry) return;
+  Object.assign(entry, cleanRepent(date, { ...entry, ...patch }), { changed: Date.now() });
+  save();
+}
+
+/** Record how I made it right (or that it's left with God, or still open). */
+export function setRepair(date, id, { actions = [], text = '', grace = '', next = '', status = 'repaired' }) {
+  const entry = state.days[date]?.repents.find((r) => r.id === id);
+  if (!entry) return;
+  const at = status === 'open' ? entry.repair?.at || null : entry.repair?.at || new Date().toISOString();
+  Object.assign(entry, cleanRepent(date, {
+    ...entry, status, repair: { actions, text: text.trim(), grace: grace.trim(), next: next.trim(), at },
+  }), { changed: Date.now() });
+  save();
+}
+
+export function removeRepent(date, id) {
+  const day = state.days[date];
+  if (!day) return;
+  day.repents = day.repents.filter((r) => r.id !== id);
+  if (!day.removed.includes(id)) day.removed.push(id);
+  save();
+}
+
+/** Every Repentance & repair entry with its date, newest first (sample day left out). */
+export function listRepents() {
+  const out = [];
+  for (const day of Object.values(state.days)) {
+    if (day.sample) continue;
+    for (const r of day.repents) out.push({ ...r, date: day.date });
+  }
+  return out.sort((a, b) => b.at.localeCompare(a.at));
 }
 
 /* ---------- photos of handwritten pages ---------- */

@@ -4,7 +4,7 @@
  * The "Keep" settings (backup, reminder, names, sample data) sit below.
  */
 
-import { EVENING_PROMPTS } from '../content.js';
+import { DRIVERS, EVENING_PROMPTS, REPAIR_STATUS } from '../content.js';
 import { formatDay, relativeDay } from '../dates.js';
 import { listDays, peopleInJournal } from '../store.js';
 import { esc, $ } from '../dom.js';
@@ -13,6 +13,7 @@ import { noticeItem, workCard } from './work.js';
 import { hydrate, pageThumbs, wireViewer } from './pages.js';
 import { renderSettings } from './settings.js';
 import { renderWriter } from './writer.js';
+import { handoff as repentHandoff } from './repair.js';
 import { formatTime } from '../dates.js';
 
 export const title = 'Journal';
@@ -76,6 +77,10 @@ export function render(root) {
   });
 
   wireViewer($('#journal-days', root));
+  $('#journal-days', root).addEventListener('click', (e) => {
+    const a = e.target.closest('[data-repent-focus]');
+    if (a) repentHandoff({ focus: a.dataset.repentFocus });
+  });
   renderDays(root);
   renderWriter($('#journal-writer', root), { heading: 'Write', onChange: () => renderDays(root) });
   // Settings can change the journal (import, clearing samples): re-render it all.
@@ -91,9 +96,9 @@ function renderDays(root) {
     .map((day) => {
       // With a person filter, show only that person's moments on each day (work events and notes are left out).
       if (!filters.person) return day;
-      return { ...day, moments: day.moments.filter((m) => m.who === filters.person), work: [], noticed: [], entries: [], pages: [] };
+      return { ...day, moments: day.moments.filter((m) => m.who === filters.person), repents: day.repents.filter((r) => r.who === filters.person), work: [], noticed: [], entries: [], pages: [] };
     })
-    .filter((day) => !filters.person || day.moments.length)
+    .filter((day) => !filters.person || day.moments.length || day.repents.length)
     .filter((day) => !q || searchText(day).includes(q));
 
   const count = $('#journal-count', root);
@@ -124,6 +129,8 @@ function searchText(day) {
     ...day.noticed.flatMap((n) => [n.text, 'god showed up']),
     ...day.entries.map((e) => e.text),
     ...day.pages.map((p) => `${p.text} handwritten page photo`),
+    ...day.repents.flatMap((r) => [r.who, r.text, r.led, r.prayer, r.repair?.text, r.repair?.grace, r.repair?.next,
+      'repentance repair', REPAIR_STATUS[r.status], ...r.drivers.map((d) => DRIVERS[d])]),
     ...Object.values(day.reflection),
   ].join(' \n ').toLowerCase();
 }
@@ -151,6 +158,17 @@ function dayCard(day) {
         <ul class="moment-list notice-list">${day.noticed.map((n) => noticeItem(n, { showDay: false })).join('')}</ul>` : ''}
       ${day.work.length ? `
         <div class="work-list">${day.work.map((w) => workCard({ ...w, date: day.date }, { showDay: false })).join('')}</div>` : ''}
+      ${day.repents.length ? `
+        <ul class="moment-list">${day.repents.map((r) => `
+          <li class="moment">
+            <div class="moment-meta">
+              <span class="tag ${r.status === 'open' ? 'tag-closed' : 'tag-notice'}">Repentance &amp; repair · ${esc(REPAIR_STATUS[r.status])}</span>
+              ${r.who ? `<span class="muted">${esc(r.who)}</span>` : ''}
+            </div>
+            <p class="moment-text">${esc(r.text)}</p>
+            ${r.repair?.text && r.status !== 'open' ? `<p class="moment-note">Made right: ${esc(r.repair.text)}</p>` : ''}
+            <p class="small"><a href="#repair" data-repent-focus="${esc(r.id)}">${r.status === 'open' ? 'Make it right →' : 'Open →'}</a></p>
+          </li>`).join('')}</ul>` : ''}
       ${reflections.length ? `
         <dl class="reflections">
           ${reflections.map((p) => `<dt>${esc(p.label)}</dt><dd>${esc(day.reflection[p.key])}</dd>`).join('')}

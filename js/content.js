@@ -80,3 +80,54 @@ export const EVENING_PROMPTS = [
 ];
 
 export const CLOSING_LINE = 'They are new every morning.';
+
+/* ---------- Repentance & repair ---------- */
+
+/** What was driving me when I went my own way. Worded to name, not to shame. */
+export const DRIVERS = {
+  pride: 'Pride',
+  anger: 'Anger',
+  fear: 'Fear',
+  control: 'Needing control',
+  protect: 'Protecting myself',
+  impatience: 'Impatience',
+  avoidance: 'Avoiding it',
+  selfish: 'Putting myself first',
+  tired: 'Tired or worn down',
+};
+
+/** Ways of making it right. */
+export const REPAIR_ACTIONS = {
+  confessed: 'Confessed it to God',
+  apologised: 'Apologised',
+  forgiveness: 'Asked forgiveness',
+  amends: 'Made amends',
+  talked: 'Talked it through',
+  changed: 'Changed how I act',
+};
+
+/** Where an entry stands. */
+export const REPAIR_STATUS = {
+  open: 'Still open',
+  repaired: 'Made right',
+  god: 'Left with God',
+};
+
+export const REPENT_VERSES = {
+  confess: {
+    ref: '1 John 1:9',
+    text: 'If we confess our sins, he is faithful and just and will forgive us our sins and purify us from all unrighteousness.',
+  },
+  repair: {
+    ref: 'Matthew 5:24',
+    text: 'First go and be reconciled to them; then come and offer your gift.',
+  },
+  heart: {
+    ref: 'Psalm 51:10',
+    text: 'Create in me a pure heart, O God, and renew a steadfast spirit within me.',
+  },
+  mercy: {
+    ref: 'Proverbs 28:13',
+    text: 'Whoever conceals their sins does not prosper, but the one who confesses and renounces them finds mercy.',
+  },
+};

@@ -5,7 +5,8 @@
 
 import { EVENING_PROMPTS, CLOSING_LINE, MOMENT_KINDS } from '../content.js';
 import { dayKey, formatDay } from '../dates.js';
-import { getDay, setReflection } from '../store.js';
+import { getDay, listRepents, setReflection } from '../store.js';
+import { handoff as repentHandoff } from './repair.js';
 import { esc, $, debounce, flash } from '../dom.js';
 
 export const title = 'Evening';
@@ -13,6 +14,7 @@ export const title = 'Evening';
 export function render(root) {
   const today = dayKey();
   const day = getDay(today);
+  const openCount = listRepents().filter((r) => r.status === 'open').length;
 
   root.innerHTML = `
     <header class="screen-head">
@@ -33,6 +35,15 @@ export function render(root) {
       <button type="submit" class="btn btn-primary btn-wide">Save</button>
       <p class="status" id="reflect-status" role="status"></p>
     </form>
+
+    <section class="card" aria-labelledby="repent-label">
+      <h2 class="card-label" id="repent-label">Repentance &amp; repair</h2>
+      <p>Was there a time today I went my own way instead of God’s?</p>
+      <div class="button-row">
+        <a class="btn btn-quiet" href="#repair" data-repent-open>Log it</a>
+        <a class="btn btn-quiet" href="#repair">${openCount ? `${openCount} still open` : 'See all'}</a>
+      </div>
+    </section>
 
     <p class="closing">${esc(CLOSING_LINE)}</p>
   `;
@@ -60,6 +71,7 @@ export function render(root) {
     flash(status, 'Saved ✓', 3000);
   });
   root.querySelectorAll('textarea').forEach(autoGrow);
+  $('[data-repent-open]', root).addEventListener('click', () => repentHandoff({ open: true }));
 }
 
 /**

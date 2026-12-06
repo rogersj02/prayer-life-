@@ -11,7 +11,7 @@
  */
 
 import { findWords } from './verses.js';
-import { MOMENT_KINDS } from './content.js';
+import { DRIVERS, MOMENT_KINDS, REPAIR_STATUS } from './content.js';
 
 /** Signs something may be worth talking through. */
 export const STRUGGLE_WORDS = [
@@ -53,6 +53,14 @@ export function counselSignals(entries, counsel) {
   const fruit = [];
   for (const e of entries) {
     if (e.kind === 'prayer' || e.kind === 'work') continue;
+    if (e.kind === 'repent') {
+      // Still open: worth bringing. Made right: fruit of growth worth naming.
+      const words = [REPAIR_STATUS[e.status].toLowerCase(), ...e.drivers.map((d) => DRIVERS[d].toLowerCase())];
+      const item = { ...e, brought: counsel.brought.includes(e.id), words };
+      if (e.status === 'open') struggles.push({ ...item, group: 'worth bringing' });
+      else if (e.status === 'repaired') fruit.push({ ...item, group: 'fruit to celebrate' });
+      continue;
+    }
     const hard = findWords(struggleWords, e.text);
     if (e.kind === 'moment' && CLOSED_TONES.has(e.showedUp) && CLOSE_PEOPLE.has(e.who)) {
       hard.push(MOMENT_KINDS[e.showedUp].short.toLowerCase());

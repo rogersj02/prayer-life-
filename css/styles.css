@@ -623,3 +623,21 @@ dialog.photo-viewer .viewer-close { position: fixed; top: calc(env(safe-area-ins
 .counsel-setup summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
 .counsel-setup .field { margin-top: .75rem; }
 .btn-small { min-height: 40px; padding: .4rem .8rem; font-size: .9rem; }
+
+/* ---------- Repentance & repair ---------- */
+.lbl { display: block; font-size: .8rem; font-weight: 600; color: var(--ink-soft); margin: 0 0 .15rem; }
+.repent-list { list-style: none; padding: 0; margin: .5rem 0 1rem; display: grid; gap: .75rem; }
+.repent { margin: 0; display: grid; gap: .45rem; }
+.repent p { margin: 0; }
+.repent-text { white-space: pre-wrap; font-weight: 600; }
+.repent-sub { white-space: pre-wrap; }
+.repent-prayer { font-family: var(--serif, Georgia, serif); font-style: italic; white-space: pre-wrap; }
+.repent-open { border-left: 4px solid var(--dawn); }
+.repent-repaired, .repent-god { border-left: 4px solid var(--peach); }
+.repent-repair { background: color-mix(in srgb, var(--peach) 14%, transparent); border-radius: 12px; padding: .7rem .85rem; display: grid; gap: .35rem; }
+.repent-repair p { white-space: pre-wrap; }
+.repent-form fieldset, .repair-form fieldset { margin: .75rem 0; }
+.repair-form { display: grid; gap: .25rem; border-top: 1px solid var(--line, #e5e0d6); padding-top: .75rem; }
+.verse-inline { font-family: var(--serif, Georgia, serif); font-style: italic; margin: 0 0 .5rem; }
+.nudge { border-left: 4px solid var(--dawn); }
+.nudge p { margin: .25rem 0; }

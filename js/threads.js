@@ -302,6 +302,7 @@ const KIND_LABELS = {
   work: 'Work',
   moment: 'Moment',
   reflection: 'Evening',
+  repent: 'Repentance & repair',
 };
 export function kindLabel(kind) {
   return KIND_LABELS[kind] || '';
@@ -318,6 +319,12 @@ export function collectEntries(days, prayers, start, end) {
     if (!inRange(day.date)) continue;
     for (const pg of day.pages) {
       if (pg.text.trim()) out.push({ id: pg.id, date: day.date, at: pg.at, kind: 'page', text: pg.text });
+    }
+    for (const r of day.repents || []) {
+      const text = [r.text, r.led && `It led to: ${r.led}`, r.repair?.text && `How I made it right: ${r.repair.text}`,
+        r.repair?.grace && `Where I saw grace: ${r.repair.grace}`].filter(Boolean).join('\n');
+      const plain = [r.text, r.led, r.repair?.text, r.repair?.grace].filter(Boolean).join('\n'); // without the labels
+      out.push({ id: r.id, date: day.date, at: r.at, kind: 'repent', text, plain, who: r.who, status: r.status, drivers: r.drivers });
     }
     for (const j of day.entries) {
       if (j.text.trim()) out.push({ id: j.id, date: day.date, at: j.at, kind: 'entry', text: j.text });
@@ -355,7 +362,7 @@ export function findThreads(entries, min = 2) {
     const hits = [];
     const wordCounts = new Map();
     for (const e of entries) {
-      const words = findWords(thread.words, e.text);
+      const words = findWords(thread.words, e.plain ?? e.text);
       if (!words.length) continue;
       hits.push({ ...e, words });
       words.forEach((w) => wordCounts.set(w, (wordCounts.get(w) || 0) + 1));
@@ -393,7 +400,7 @@ tomorrow morning evening night first one two three them got get`.split(/\s+/));
 export function recurringWords(entries, min = 3, limit = 12) {
   const counts = new Map();
   for (const e of entries) {
-    const words = new Set((e.text.toLowerCase().replace(/[’']/g, '').match(/[a-z]{4,}/g) || [])
+    const words = new Set(((e.plain ?? e.text).toLowerCase().replace(/[’']/g, '').match(/[a-z]{4,}/g) || [])
       .filter((w) => !STOP.has(w)));
     words.forEach((w) => counts.set(w, (counts.get(w) || 0) + 1));
   }

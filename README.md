@@ -88,6 +88,18 @@ Each page is stored at about 150 to 300 KB. With cloud sync on, photos older tha
 phone (they stay in the cloud and download again when opened). **Journal → Keep → Space on this phone** shows
 what the app uses and has a **Free up space now** button.
 
+## Repentance & repair
+
+For times you went your own way instead of God's. Log one from **Evening** (Log it) or **Today** (the link under
+Save moment; after a moment where you shut down or pushed, it offers to carry that moment over). Note who it
+affected, what was driving you, and what it led to. Later, **Make it right**: what you did (apologised, asked
+forgiveness, made amends…), how it was received, where you saw grace, and what you want to do next time. Mark it
+**Made right**, **Left with God**, or leave it **Still open**.
+
+Open entries wait on the Repentance & repair page, one is gently raised on the Morning screen each day, and they
+show under **Worth bringing** in For counseling. Made-right ones count as fruit. Patterns (what drives you most,
+how long things usually stay open) and a yearly count are on the page and on Your year.
+
 ## For counseling
 
 Your year has a **For counseling** section: entries from the last 30 days that may be worth talking through,

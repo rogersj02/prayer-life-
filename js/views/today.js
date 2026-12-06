@@ -7,6 +7,7 @@ import { VERSES, MOMENT_KINDS, DEFAULT_KIND } from '../content.js';
 import { dayKey, pickForDay, formatTime } from '../dates.js';
 import { addMoment, addPerson, allPeople, getDay, removeMoment } from '../store.js';
 import { esc, $, flash } from '../dom.js';
+import { handoff as repentHandoff } from './repair.js';
 
 export const title = 'Today';
 
@@ -63,6 +64,7 @@ export function render(root) {
 
       <button type="submit" class="btn btn-primary btn-wide">Save moment</button>
       <p class="status" id="moment-status" role="status"></p>
+      <p class="small repent-link" id="repent-suggest"><a href="#repair" data-to-repent>Went my own way? Log it under Repentance &amp; repair →</a></p>
     </form>
 
     <section aria-labelledby="today-moments-label">
@@ -136,7 +138,20 @@ function wireForm(root, today) {
     const who = form.elements.who.value || 'Other';
     lastWho = who;
     const note = $('#moment-note', root);
-    addMoment(today, { who, text, note: note.value, kind: form.elements.kind.value || DEFAULT_KIND });
+    const kind = form.elements.kind.value || DEFAULT_KIND;
+    const noteText = note.value;
+    addMoment(today, { who, text, note: noteText, kind });
+    // After a moment where I shut down or pushed, offer to log it for repair.
+    const suggest = $('#repent-suggest', root);
+    if (MOMENT_KINDS[kind].tone === 'closed') {
+      suggest.innerHTML = '<a href="#repair" data-to-repent>Want to make this right? Log it under Repentance &amp; repair →</a>';
+      suggest.dataset.who = who;
+      suggest.dataset.text = [text, noteText.trim()].filter(Boolean).join('. ');
+    } else {
+      suggest.innerHTML = '<a href="#repair" data-to-repent>Went my own way? Log it under Repentance &amp; repair →</a>';
+      delete suggest.dataset.who;
+      delete suggest.dataset.text;
+    }
     input.value = '';
     note.value = '';
     autoGrow(note);
@@ -148,6 +163,18 @@ function wireForm(root, today) {
   });
 
   $('#moment-note', root).addEventListener('input', (e) => autoGrow(e.target));
+
+  // Carry what's in the form (or the moment just saved) over to Repentance & repair.
+  $('#repent-suggest', root).addEventListener('click', (e) => {
+    if (!e.target.closest('[data-to-repent]')) return;
+    const box = $('#repent-suggest', root);
+    const typed = [input.value.trim(), $('#moment-note', root).value.trim()].filter(Boolean).join('. ');
+    repentHandoff({
+      open: true,
+      who: box.dataset.who || (typed ? form.elements.who.value : ''),
+      text: box.dataset.text || typed,
+    });
+  });
 
   input.addEventListener('input', () => {
     if (input.value.trim()) {

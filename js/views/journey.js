@@ -7,7 +7,7 @@
  */
 
 import { addDays, dayKey, formatDay, parseKey, relativeDay } from '../dates.js';
-import { getJourney, listPrayers, prayerRhythm, realDays, setJourneyStart } from '../store.js';
+import { getJourney, listPrayers, listRepents, prayerRhythm, realDays, setJourneyStart } from '../store.js';
 import {
   PARTS, THREADS, collectEntries, findThreads, kindLabel, recurringWords, threadVerse,
 } from '../threads.js';
@@ -121,6 +121,11 @@ export function render(root) {
 
     <section aria-labelledby="counsel-label" id="counsel"></section>
 
+    <section aria-labelledby="repair-label">
+      <h2 class="section-label" id="repair-label">Repentance &amp; repair</h2>
+      ${repairSummary(start, upTo)}
+    </section>
+
     <section aria-labelledby="months-label">
       <h2 class="section-label" id="months-label">Month by month</h2>
       ${monthsHtml(entries)}
@@ -157,6 +162,25 @@ export function render(root) {
   // Tapping a word opens the Journal searching for it.
   root.querySelectorAll('[data-search]').forEach((a) =>
     a.addEventListener('click', () => sessionStorage.setItem('safe-and-seen:search', a.dataset.search)));
+}
+
+/** This year's record of going my own way and making it right. */
+function repairSummary(start, upTo) {
+  const list = listRepents().filter((r) => r.date >= start && r.date <= upTo);
+  if (!list.length) {
+    return `<p class="empty card">When you go your own way and make it right, it’s kept on the
+      <a href="#repair">Repentance &amp; repair</a> page and counted here.</p>`;
+  }
+  const n = (s) => list.filter((r) => r.status === s).length;
+  return `
+    <div class="card">
+      <dl class="tally">
+        <div><dt>Made right</dt><dd>${n('repaired')}</dd></div>
+        <div><dt>Left with God</dt><dd>${n('god')}</dd></div>
+        <div><dt>Still open</dt><dd>${n('open')}</dd></div>
+      </dl>
+      <p class="card-foot"><a href="#repair">Open Repentance &amp; repair →</a></p>
+    </div>`;
 }
 
 /** "10 Sept 2026" (locale aware). */

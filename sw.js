@@ -9,7 +9,7 @@
  * When you change any app file, bump VERSION so phones pick up the update.
  */
 
-const VERSION = 'v24';
+const VERSION = 'v25';
 const SHELL_CACHE = `safe-and-seen-shell-${VERSION}`;
 const FONT_CACHE = 'safe-and-seen-fonts';
 
@@ -42,6 +42,7 @@ const SHELL = [
   './js/views/cloud.js',
   './js/views/pages.js',
   './js/views/counsel.js',
+  './js/views/repair.js',
   './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',

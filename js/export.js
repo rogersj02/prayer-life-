@@ -5,7 +5,9 @@
  */
 
 import { listDays, listPrayers } from './store.js';
-import { EVENING_PROMPTS, MOMENT_KINDS, PRAYER } from './content.js';
+import {
+  DRIVERS, EVENING_PROMPTS, MOMENT_KINDS, PRAYER, REPAIR_ACTIONS, REPAIR_STATUS,
+} from './content.js';
 import { dayKey, formatDay, formatTime } from './dates.js';
 import { verseText } from './verses.js';
 
@@ -44,6 +46,24 @@ export function exportMarkdown() {
     if (written.length) {
       out.push('### Journal', '');
       for (const e of written) out.push(`_${formatTime(e.at)}_`, '', e.text.trim(), '');
+    }
+
+    if (day.repents.length) {
+      out.push('### Repentance & repair', '');
+      const one = (s) => s.trim().replace(/\s*\n\s*/g, ' ');
+      for (const r of day.repents) {
+        out.push(`- ${formatTime(r.at)}${r.who ? `, **${r.who}**` : ''}: ${one(r.text)} _(${REPAIR_STATUS[r.status].toLowerCase()})_`);
+        if (r.drivers.length) out.push(`  Driving me: ${r.drivers.map((d) => DRIVERS[d]).join(', ')}`);
+        if (r.led) out.push(`  It led to: ${one(r.led)}`);
+        if (r.prayer) out.push(`  Prayer: ${one(r.prayer)}`);
+        if (r.repair) {
+          if (r.repair.actions.length) out.push(`  What I did: ${r.repair.actions.map((a) => REPAIR_ACTIONS[a]).join(', ')}`);
+          if (r.repair.text) out.push(`  How I made it right: ${one(r.repair.text)}`);
+          if (r.repair.grace) out.push(`  Where I saw grace: ${one(r.repair.grace)}`);
+          if (r.repair.next) out.push(`  Next time: ${one(r.repair.next)}`);
+        }
+      }
+      out.push('');
     }
 
     if (day.noticed.length) {

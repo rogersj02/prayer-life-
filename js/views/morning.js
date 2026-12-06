@@ -7,8 +7,9 @@
 import { PRAYER, QUESTIONS } from '../content.js';
 import { dayKey, formatDay, pickForDay, relativeDay } from '../dates.js';
 import {
-  addPrayer, answerPrayer, listPrayers, prayerRhythm, realDays, removePrayer, setPrayed,
+  addPrayer, answerPrayer, listPrayers, listRepents, prayerRhythm, realDays, removePrayer, setPrayed,
 } from '../store.js';
+import { handoff as repentHandoff } from './repair.js';
 import { morningVerse } from '../threads.js';
 import { renderWriter } from './writer.js';
 import { esc, $, flash } from '../dom.js';
@@ -36,6 +37,8 @@ export function render(root) {
 
     ${verseCard(today)}
 
+    ${repairNudge(today)}
+
     <div id="morning-writer"></div>
 
     <section class="card" aria-labelledby="question-label">
@@ -59,10 +62,29 @@ export function render(root) {
     </section>
   `;
 
+  $('[data-repair-nudge]', root)?.addEventListener('click', (e) =>
+    repentHandoff({ focus: e.currentTarget.dataset.repairNudge }));
   renderAction($('#pray-action', root), today);
   renderWriter($('#morning-writer', root));
   renderPrayers(root);
   wirePrayerForm(root);
+}
+
+/* ---------- one gentle nudge about something still open ---------- */
+
+function repairNudge(today) {
+  const open = listRepents().filter((r) => r.status === 'open').reverse(); // oldest first
+  if (!open.length) return '';
+  const r = pickForDay(open, today); // a different one each day if there are several
+  const snippet = r.text.length > 140 ? `${r.text.slice(0, 137).trimEnd()}…` : r.text;
+  return `
+    <section class="card nudge" aria-labelledby="nudge-label">
+      <h2 class="card-label" id="nudge-label">Making it right</h2>
+      <p class="muted small">${esc(relativeDay(r.date))}${r.who ? ` · ${esc(r.who)}` : ''}</p>
+      <p><q>${esc(snippet)}</q></p>
+      <p>Is there a step to make this right today?</p>
+      <p class="card-foot"><a href="#repair" data-repair-nudge="${esc(r.id)}">Make it right →</a></p>
+    </section>`;
 }
 
 /* ---------- verse for today ---------- */

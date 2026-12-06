@@ -11,12 +11,13 @@ import * as evening from './views/evening.js';
 import * as work from './views/work.js';
 import * as journal from './views/journal.js';
 import * as journey from './views/journey.js';
+import * as repair from './views/repair.js';
 import { seedSampleIfNeeded } from './store.js';
 import { scheduleReminder } from './reminders.js';
 import { startSync } from './sync.js';
 import { dayKey } from './dates.js';
 
-const ROUTES = { pray: morning, carry: today, work, reflect: evening, journal, journey };
+const ROUTES = { pray: morning, carry: today, work, reflect: evening, journal, journey, repair };
 const main = document.getElementById('main');
 let currentDay = dayKey();
 let firstRender = true;
