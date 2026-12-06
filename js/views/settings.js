@@ -14,7 +14,8 @@ import {
 } from '../reminders.js';
 import { dayKey } from '../dates.js';
 import { esc, $, flash, copyText, downloadText } from '../dom.js';
-import { syncAvailable, getSyncStatus } from '../sync.js';
+import { syncAvailable, getSyncStatus, freeUpPhotos, photosClearOld, KEEP_PHOTO_DAYS } from '../sync.js';
+import { photoUsage } from '../photos.js';
 import { renderCloud } from './cloud.js';
 
 // True when the app runs inside another page (e.g. a preview link), where
@@ -77,6 +78,12 @@ export function renderSettings(root, onDataChange) {
       </details>
     </section>
 
+    <section class="card" aria-labelledby="space-h">
+      <h3 id="space-h" class="card-label">Space on this phone</h3>
+      <div id="space-info"><p class="muted small">Checking…</p></div>
+      <p class="status" id="space-status" role="status"></p>
+    </section>
+
     <section class="card" aria-labelledby="reminder-h">
       <h3 id="reminder-h" class="card-label">Morning reminder</h3>
       <div class="field">
@@ -128,12 +135,41 @@ export function renderSettings(root, onDataChange) {
   wireExport(root);
   wireImport(root, onDataChange);
   wireReminder(root);
+  showSpace(root);
   root.querySelectorAll('[data-remove-person]').forEach((btn) =>
     btn.addEventListener('click', () => {
       removePerson(btn.dataset.removePerson);
       renderSettings(root, onDataChange);
       $('#reminder-time', root).focus();
     }));
+}
+
+/** "1.2 MB" / "340 KB". */
+function size(bytes) {
+  if (bytes >= 1e6) return `${(bytes / 1e6).toFixed(1)} MB`;
+  return `${Math.max(1, Math.round(bytes / 1e3))} KB`;
+}
+
+async function showSpace(root) {
+  const box = $('#space-info', root);
+  if (!box) return;
+  const text = (localStorage.getItem('safe-and-seen:v1') || '').length * 2; // stored as UTF-16
+  const { count, bytes, inCloud } = await photoUsage();
+  const clearing = photosClearOld();
+  box.innerHTML = `
+    <p>Journal writing: ${size(text)}<br>
+      Page photos: ${count ? `${count} on this phone, ${size(bytes)}` : 'none on this phone'}</p>
+    <p class="muted small">${clearing
+      ? `Photos are kept safely in the cloud. After ${KEEP_PHOTO_DAYS} days they’re cleared from this phone and download again when you open one.`
+      : 'Without cloud sync, page photos live only on this phone, so they’re never cleared. Turn on cloud sync to keep older photos in the cloud instead.'}</p>
+    ${clearing && inCloud ? `<button type="button" class="btn btn-quiet" id="free-up">Free up space now</button>` : ''}`;
+  $('#free-up', root)?.addEventListener('click', async () => {
+    const n = await freeUpPhotos();
+    await showSpace(root);
+    flash($('#space-status', root), n ? `Cleared ${n} photo${n === 1 ? '' : 's'} from this phone. ${n === 1 ? 'It’s' : 'They’re'} still in the cloud.` : 'Nothing to clear.');
+    $('#space-h', root).setAttribute('tabindex', '-1');
+    $('#space-h', root).focus();
+  });
 }
 
 function wireSample(root, onDataChange) {

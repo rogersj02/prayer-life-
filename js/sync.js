@@ -123,6 +123,7 @@ async function upload(secrets, data, etag) {
 /* ---------- photos of handwritten pages ---------- */
 
 const PHOTOS_PER_SYNC = 8; // keep well under the server's rate limit
+const KEEP_PHOTO_DAYS = 30; // after this, a photo safely in the cloud is cleared from the phone
 
 /**
  * Upload photos the cloud doesn't have yet, and delete local photos that
@@ -147,7 +148,35 @@ async function syncPhotos() {
     sent += 1;
   }
   if (sent >= PHOTOS_PER_SYNC) scheduleSync(65000); // more to send: continue in a minute
+  await clearPhotos(Date.now() - KEEP_PHOTO_DAYS * 86400000);
 }
+
+/**
+ * Remove photos from this phone that are safely in the cloud and were last
+ * saved or opened before `before` (a time in ms). They download again when
+ * opened. Returns how many were cleared.
+ */
+async function clearPhotos(before) {
+  let cleared = 0;
+  for (const rec of await allPhotos()) {
+    if (!rec.uploaded) continue;
+    if (!rec.saved) { await putPhoto(rec.id, rec.blob, true); continue; } // older record: start its clock now
+    if (rec.saved < before) { await deletePhoto(rec.id); cleared += 1; }
+  }
+  return cleared;
+}
+
+/** Free up space now: clear every photo the cloud already has. */
+export async function freeUpPhotos() {
+  if (!config || !photosAvailable()) return 0;
+  return clearPhotos(Infinity);
+}
+
+/** True when photos older than a month are kept in the cloud instead of the phone. */
+export function photosClearOld() {
+  return Boolean(config);
+}
+export { KEEP_PHOTO_DAYS };
 
 /**
  * Get a page photo: from this phone, or (with sync on) from the cloud.

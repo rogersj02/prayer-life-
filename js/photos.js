@@ -3,7 +3,8 @@
  * Photos of handwritten journal pages.
  *
  * Images are too big for localStorage, so they live in IndexedDB on this
- * device, made smaller first (about 1600 pixels on the long side). The
+ * device, made smaller first (1400 pixels on the long side, still sharp
+ * enough to read handwriting: usually 150 to 300 KB a page). The
  * journal itself only records each photo's id, time and typed text.
  *
  * With cloud sync on, each photo is also encrypted with your passphrase key
@@ -13,8 +14,8 @@
 
 const DB_NAME = 'safe-and-seen-photos';
 const STORE = 'photos';
-const MAX_SIDE = 1600;
-const QUALITY = 0.75;
+const MAX_SIDE = 1400;
+const QUALITY = 0.7;
 
 let dbPromise = null;
 
@@ -43,12 +44,15 @@ export function photosAvailable() {
   return 'indexedDB' in globalThis;
 }
 
-/** Save an image Blob. `uploaded` says whether the cloud already has it. */
-export function putPhoto(id, blob, uploaded = false) {
-  return run('readwrite', (s) => s.put({ id, blob, uploaded }));
+/**
+ * Save an image Blob. `uploaded` says whether the cloud already has it;
+ * `saved` is when it was last put on this phone (to clear old copies).
+ */
+export function putPhoto(id, blob, uploaded = false, saved = Date.now()) {
+  return run('readwrite', (s) => s.put({ id, blob, uploaded, saved }));
 }
 
-/** The stored record { id, blob, uploaded }, or undefined. */
+/** The stored record { id, blob, uploaded, saved }, or undefined. */
 export function getPhoto(id) {
   return run('readonly', (s) => s.get(id));
 }
@@ -58,12 +62,23 @@ export function deletePhoto(id) {
 }
 
 export function markUploaded(id) {
-  return getPhoto(id).then((rec) => (rec ? putPhoto(id, rec.blob, true) : undefined));
+  return getPhoto(id).then((rec) => (rec ? putPhoto(id, rec.blob, true, rec.saved) : undefined));
 }
 
 /** Every stored record (used by sync to find photos still to upload). */
 export function allPhotos() {
   return run('readonly', (s) => s.getAll());
+}
+
+/** How much space photos take on this phone: { count, bytes, inCloud }. */
+export async function photoUsage() {
+  if (!photosAvailable()) return { count: 0, bytes: 0, inCloud: 0 };
+  const all = await allPhotos().catch(() => []);
+  return {
+    count: all.length,
+    bytes: all.reduce((n, r) => n + (r.blob?.size || 0), 0),
+    inCloud: all.filter((r) => r.uploaded).length,
+  };
 }
 
 /** Shrink a photo from the camera or library into a JPEG Blob. */
