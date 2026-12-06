@@ -66,6 +66,7 @@ export const MOMENT_KINDS = {
   fix: { label: 'Rushed to fix', short: 'Rushed to fix', tone: 'closed' },
   guarded: { label: 'Got guarded', short: 'Got guarded', tone: 'closed' },
   short: { label: 'Got short', short: 'Got short', tone: 'closed' },
+  frustrated: { label: 'Got mentally frustrated', short: 'Got mentally frustrated', tone: 'closed' },
   noted: { label: 'Just noting it', short: 'Noted', tone: 'neutral' },
 };
 /** Used when no option is chosen, or for a kind this version doesn't know. */
