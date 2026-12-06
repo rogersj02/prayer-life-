@@ -61,6 +61,7 @@ export const MOMENT_KINDS = {
   encouraged: { label: 'Encouraged', short: 'Encouraged', tone: 'open' },
   prayed: { label: 'Prayed for them', short: 'Prayed for them', tone: 'open' },
   apologised: { label: 'Apologised', short: 'Apologised', tone: 'open' },
+  forgave: { label: 'Forgave them', short: 'Forgave them', tone: 'open' },
   distracted: { label: 'Distracted', short: 'Distracted', tone: 'closed' },
   fix: { label: 'Rushed to fix', short: 'Rushed to fix', tone: 'closed' },
   guarded: { label: 'Got guarded', short: 'Got guarded', tone: 'closed' },
