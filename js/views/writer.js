@@ -40,6 +40,7 @@ export function renderWriter(box, { heading = 'Journal', onChange = () => {} } =
         ${entries.length ? '' : entryHtml(prefix, null, prompt)}
       </div>
       <div class="button-row writer-actions">
+        <button type="button" class="btn btn-primary" data-save-entries>Save</button>
         <button type="button" class="btn btn-quiet" data-new-entry>+ New entry</button>
       </div>
       <p class="status" role="status" data-writer-status></p>
@@ -94,6 +95,15 @@ export function renderWriter(box, { heading = 'Journal', onChange = () => {} } =
     if (!list.querySelector('.writer-entry')) list.insertAdjacentHTML('beforeend', entryHtml(prefix, null, prompt));
     flash(status, 'Entry removed.');
     onChange();
+  });
+
+  // The Save button: save everything now (it also saves as you type).
+  $('[data-save-entries]', box).addEventListener('click', () => {
+    list.querySelectorAll('textarea').forEach((area) => {
+      pending.set(area, null);
+      saveNow(area);
+    });
+    flash(status, 'Saved ✓', 3000);
   });
 
   $('[data-new-entry]', box).addEventListener('click', () => {

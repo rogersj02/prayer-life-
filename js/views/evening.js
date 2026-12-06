@@ -24,12 +24,7 @@ export function render(root) {
     </header>
 
     ${day.moments.length ? `
-      <p class="card day-glance">
-        Today you noted ${day.moments.length} moment${day.moments.length === 1 ? '' : 's'}:
-        ${madeSpace} where you ${esc(MOMENT_KINDS.space.short.toLowerCase())},
-        ${guarded} where you ${esc(MOMENT_KINDS.guarded.short.toLowerCase())}.
-        <a href="#carry">See them</a>
-      </p>` : ''}
+      <p class="card day-glance">${esc(glance(madeSpace, guarded))} <a href="#carry">See them</a></p>` : ''}
 
     <form class="card reflect-form" id="reflect-form">
       ${EVENING_PROMPTS.map((p) => `
@@ -37,6 +32,7 @@ export function render(root) {
           <label for="reflect-${p.key}">${esc(p.label)}</label>
           <textarea id="reflect-${p.key}" name="${p.key}" rows="3">${esc(day.reflection[p.key])}</textarea>
         </div>`).join('')}
+      <button type="submit" class="btn btn-primary btn-wide">Save</button>
       <p class="status" id="reflect-status" role="status"></p>
     </form>
 
@@ -59,7 +55,23 @@ export function render(root) {
   $('#reflect-form', root).addEventListener('focusout', (e) => {
     if (e.target.matches('textarea')) setReflection(today, e.target.name, e.target.value);
   });
+  // The Save button: save every answer now (they also save as you type).
+  $('#reflect-form', root).addEventListener('submit', (e) => {
+    e.preventDefault();
+    root.querySelectorAll('#reflect-form textarea').forEach((t) => setReflection(today, t.name, t.value));
+    flash(status, 'Saved ✓', 3000);
+  });
   root.querySelectorAll('textarea').forEach(autoGrow);
+}
+
+/** "Today you noted 1 moment where you made space." (leaves out any zero) */
+function glance(space, guarded) {
+  const moments = (n) => `${n} moment${n === 1 ? '' : 's'}`;
+  const spaceText = `where you ${MOMENT_KINDS.space.short.toLowerCase()}`;
+  const guardedText = `where you ${MOMENT_KINDS.guarded.short.toLowerCase()}`;
+  if (!guarded) return `Today you noted ${moments(space)} ${spaceText}.`;
+  if (!space) return `Today you noted ${moments(guarded)} ${guardedText}.`;
+  return `Today you noted ${moments(space + guarded)}: ${space} ${spaceText} and ${guarded} ${guardedText}.`;
 }
 
 /** Let a textarea grow with its content so nothing is hidden. */
