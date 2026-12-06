@@ -14,6 +14,7 @@
  *       work: [{ id, title, context, verse, theme, at }],  // work events and their verse
  *       noticed: [{ id, text, at }],    // "where God showed up" notes
  *       entries: [{ id, text, at, changed }],  // free journal writing
+ *       pages: [{ id, text, at, changed }],    // photos of handwritten pages (images live in photos.js)
  *       reflection: { safety, closed, melody },
  *       removed: ["moment-id", ...],   // moments, work events and notes you removed (so sync removes them everywhere)
  *       changed: { prayed, safety, closed, melody },  // when each was last set (for sync)
@@ -23,6 +24,7 @@
  *   prayers: [{ id, text, at, answered, answeredAt, answer, changed }],  // prayer requests
  *   prayersRemoved: ["prayer-id", ...],
  *   journey: { start: "2026-12-05", changed },   // the year-long journey (start day)
+ *   counsel: { words, fruitWords, link, brought: [ids], changed },  // "For counseling" settings
  *   people: ["Grandma", ...],    // custom names added by you
  *   peopleUpdatedAt: 1764...,    // when the names last changed (for sync)
  *   settings: { reminderOn, reminderTime },
@@ -50,6 +52,7 @@ function blankState() {
     prayers: [],
     prayersRemoved: [],
     journey: { start: null, changed: 0 },
+    counsel: blankCounsel(),
     people: [],
     peopleUpdatedAt: 0,
     settings: { reminderOn: false, reminderTime: '06:30' },
@@ -66,6 +69,7 @@ function blankDay(date) {
     work: [],
     noticed: [],
     entries: [],
+    pages: [],
     reflection: Object.fromEntries(EVENING_PROMPTS.map((p) => [p.key, ''])),
     removed: [],
     changed: Object.fromEntries(FIELDS.map((f) => [f, 0])),
@@ -110,6 +114,16 @@ function cleanDay(date, raw = {}) {
           at: n.at || new Date(`${date}T12:00:00`).toISOString(),
         }))
     : [];
+  day.pages = Array.isArray(raw.pages)
+    ? raw.pages
+        .filter((p) => p && p.id)
+        .map((p) => ({
+          id: String(p.id),
+          text: typeof p.text === 'string' ? p.text : '',
+          at: p.at || new Date(`${date}T12:00:00`).toISOString(),
+          changed: Number(p.changed) || 0,
+        }))
+    : [];
   day.entries = Array.isArray(raw.entries)
     ? raw.entries
         .filter((e) => e && typeof e.text === 'string')
@@ -144,6 +158,21 @@ function cleanPrayers(list) {
     }));
 }
 
+function blankCounsel() {
+  return { words: [], fruitWords: [], link: '', brought: [], changed: 0 };
+}
+
+function cleanCounsel(raw) {
+  const list = (v) => (Array.isArray(v) ? v.map((w) => String(w).trim().toLowerCase()).filter(Boolean) : []);
+  return {
+    words: list(raw?.words),
+    fruitWords: list(raw?.fruitWords),
+    link: typeof raw?.link === 'string' && /^https:\/\//.test(raw.link) ? raw.link : '',
+    brought: Array.isArray(raw?.brought) ? raw.brought.map(String) : [],
+    changed: Number(raw?.changed) || 0,
+  };
+}
+
 function cleanJourney(raw) {
   const start = typeof raw?.start === 'string' && DATE_PATTERN.test(raw.start) ? raw.start : null;
   return { start, changed: Number(raw?.changed) || 0 };
@@ -175,6 +204,7 @@ function load() {
     state.prayers = cleanPrayers(saved.prayers);
     state.prayersRemoved = Array.isArray(saved.prayersRemoved) ? saved.prayersRemoved.map(String) : [];
     state.journey = cleanJourney(saved.journey);
+    state.counsel = cleanCounsel(saved.counsel);
     state.settings = { ...state.settings, ...(saved.settings || {}) };
     for (const [date, raw] of Object.entries(saved.days || {})) {
       if (DATE_PATTERN.test(date)) state.days[date] = cleanDay(date, raw);
@@ -251,10 +281,12 @@ function mergeDay(mine, theirs) {
   mine.moments = moments.list;
   mine.work = work.list;
   const entries = unionLatest(mine.entries, theirs.entries, removed);
+  const pages = unionLatest(mine.pages, theirs.pages, removed);
+  mine.pages = pages.list;
   mine.noticed = noticed.list;
   mine.entries = entries.list;
   mine.removed = [...removed];
-  const added = moments.added + work.added + noticed.added + entries.added;
+  const added = moments.added + work.added + noticed.added + entries.added + pages.added;
 
   const mp = mine.changed.prayed;
   const tp = theirs.changed.prayed;
@@ -296,7 +328,7 @@ export function getDay(date) {
 }
 
 export function hasContent(day) {
-  return day.prayed || day.moments.length > 0 || day.work.length > 0 || day.noticed.length > 0 || day.entries.some((e) => e.text.trim()) || Object.values(day.reflection).some((v) => v.trim());
+  return day.prayed || day.moments.length > 0 || day.work.length > 0 || day.noticed.length > 0 || day.entries.some((e) => e.text.trim()) || day.pages.length > 0 || Object.values(day.reflection).some((v) => v.trim());
 }
 
 /** All days with something in them, newest first. */
@@ -500,6 +532,61 @@ export function removeEntry(date, id) {
   save();
 }
 
+/* ---------- photos of handwritten pages ---------- */
+
+/** Record a page photo (the image itself is saved by photos.js under the same id). */
+export function addPage(date, id) {
+  const page = { id, text: '', at: new Date().toISOString(), changed: Date.now() };
+  ensureDay(date).pages.push(page);
+  save();
+  return page;
+}
+
+/** What the page says (typed or pasted), used for search and threads. */
+export function setPageText(date, id, text) {
+  const page = state.days[date]?.pages.find((p) => p.id === id);
+  if (!page || page.text === text) return;
+  page.text = text;
+  page.changed = Date.now();
+  save();
+}
+
+export function removePage(date, id) {
+  const day = state.days[date];
+  if (!day) return;
+  day.pages = day.pages.filter((p) => p.id !== id);
+  if (!day.removed.includes(id)) day.removed.push(id);
+  save();
+}
+
+/** Ids of every page photo still in the journal (for syncing images). */
+export function allPageIds() {
+  return Object.values(state.days).flatMap((d) => d.pages.map((p) => p.id));
+}
+
+/** Ids removed anywhere (so their images can be deleted too). */
+export function removedIds() {
+  return new Set(Object.values(state.days).flatMap((d) => d.removed));
+}
+
+/* ---------- for counseling ---------- */
+
+export function getCounsel() {
+  return state.counsel;
+}
+
+export function updateCounsel(patch) {
+  state.counsel = { ...state.counsel, ...patch, changed: Date.now() };
+  save();
+}
+
+/** Mark an entry as brought to counseling (or not). */
+export function setBrought(id, brought) {
+  const set = new Set(state.counsel.brought);
+  if (brought) set.add(id); else set.delete(id);
+  updateCounsel({ brought: [...set] });
+}
+
 /* ---------- where God showed up ---------- */
 
 /** Note where God showed up. */
@@ -614,7 +701,8 @@ export function exportJSON() {
   return JSON.stringify(
     { app: 'safe-and-seen', exportedAt: new Date().toISOString(), version: 1,
       people: state.people, days: state.days,
-      prayers: state.prayers, prayersRemoved: state.prayersRemoved, journey: state.journey },
+      prayers: state.prayers, prayersRemoved: state.prayersRemoved, journey: state.journey,
+      counsel: state.counsel },
     null,
     2,
   );
@@ -660,6 +748,8 @@ export function importJSON(text) {
   }
   const theirJourney = cleanJourney(data.journey);
   if (theirJourney.changed > state.journey.changed) state.journey = theirJourney;
+  const theirCounsel = cleanCounsel(data.counsel);
+  if (theirCounsel.changed > state.counsel.changed) state.counsel = theirCounsel;
   state.seeded = true;
   save();
   return { days: newDays, moments: newMoments };
@@ -677,6 +767,7 @@ export function syncSnapshot() {
   return {
     v: 1, days, people: [...state.people], peopleUpdatedAt: state.peopleUpdatedAt,
     prayers: state.prayers, prayersRemoved: state.prayersRemoved, journey: state.journey,
+    counsel: state.counsel,
   };
 }
 
@@ -714,6 +805,11 @@ export function mergeSnapshot(remote) {
   const theirJourney = cleanJourney(remote.journey);
   if (theirJourney.changed > state.journey.changed) {
     state.journey = theirJourney;
+    changed = true;
+  }
+  const theirCounsel = cleanCounsel(remote.counsel);
+  if (theirCounsel.changed > state.counsel.changed) {
+    state.counsel = theirCounsel;
     changed = true;
   }
 

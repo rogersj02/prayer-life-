@@ -37,6 +37,9 @@ export function exportMarkdown() {
       out.push('');
     }
 
+    for (const pg of day.pages) {
+      out.push(`_Handwritten page (photo), ${formatTime(pg.at)}_`, '', pg.text.trim() || '_(photo only)_', '');
+    }
     const written = day.entries.filter((e) => e.text.trim());
     if (written.length) {
       out.push('### Journal', '');

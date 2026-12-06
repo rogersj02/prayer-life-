@@ -17,7 +17,10 @@
  */
 
 import { deriveSecrets, seal, open, cryptoAvailable } from './crypto.js';
-import { subscribe, syncSnapshot, mergeSnapshot } from './store.js';
+import { subscribe, syncSnapshot, mergeSnapshot, allPageIds, removedIds } from './store.js';
+import {
+  allPhotos, base64ToBlob, blobToBase64, deletePhoto, getPhoto, markUploaded, photosAvailable, putPhoto,
+} from './photos.js';
 
 const SYNC_KEY = 'safe-and-seen:sync';
 const ENDPOINT = '/api/vault';
@@ -76,13 +79,13 @@ class SyncError extends Error {
   }
 }
 
-async function request(method, token, { body, etag } = {}) {
+async function request(method, token, { body, etag, path = '' } = {}) {
   const headers = { authorization: `Bearer ${token}` };
   if (body) headers['content-type'] = 'application/json';
   if (etag) headers['if-match'] = etag;
   let res;
   try {
-    res = await fetch(ENDPOINT, { method, headers, body: body ? JSON.stringify(body) : undefined, cache: 'no-store' });
+    res = await fetch(ENDPOINT + path, { method, headers, body: body ? JSON.stringify(body) : undefined, cache: 'no-store' });
   } catch {
     throw new SyncError('offline', 'Offline. Will sync when you’re back online.');
   }
@@ -115,6 +118,65 @@ async function upload(secrets, data, etag) {
   if (res.status === 413) throw new SyncError('too_large', 'The journal is too large to sync.');
   if (!res.ok) throw new SyncError('server', 'Couldn’t save to the cloud. Will try again.');
   return res.headers.get('etag') || '';
+}
+
+/* ---------- photos of handwritten pages ---------- */
+
+const PHOTOS_PER_SYNC = 8; // keep well under the server's rate limit
+
+/**
+ * Upload photos the cloud doesn't have yet, and delete local photos that
+ * were removed on any device. Runs after each journal sync.
+ */
+async function syncPhotos() {
+  if (!photosAvailable()) return;
+  const removed = removedIds();
+  const records = await allPhotos();
+  let sent = 0;
+  for (const rec of records) {
+    if (removed.has(rec.id)) {
+      await deletePhoto(rec.id);
+      continue;
+    }
+    if (rec.uploaded || sent >= PHOTOS_PER_SYNC) continue;
+    const body = await seal({ type: rec.blob.type || 'image/jpeg', data: await blobToBase64(rec.blob) }, config.key);
+    const res = await request('PUT', config.token, { body, path: `/photos/${rec.id}` });
+    if (res.status === 413) continue; // too big to sync; it stays on this phone
+    if (!res.ok) throw new SyncError('server', 'Couldn’t save a photo to the cloud. Will try again.');
+    await markUploaded(rec.id);
+    sent += 1;
+  }
+  if (sent >= PHOTOS_PER_SYNC) scheduleSync(65000); // more to send: continue in a minute
+}
+
+/**
+ * Get a page photo: from this phone, or (with sync on) from the cloud.
+ * Returns a Blob or null.
+ */
+export async function loadPhoto(id) {
+  if (!photosAvailable()) return null;
+  const rec = await getPhoto(id).catch(() => null);
+  if (rec?.blob) return rec.blob;
+  if (!config || !allPageIds().includes(id)) return null;
+  try {
+    const res = await request('GET', config.token, { path: `/photos/${id}` });
+    if (!res.ok) return null;
+    const { type, data } = await open(await res.json(), config.key);
+    const blob = base64ToBlob(data, type);
+    await putPhoto(id, blob, true);
+    return blob;
+  } catch {
+    return null;
+  }
+}
+
+/** Remove a page photo from this phone and (if synced) the cloud. */
+export async function forgetPhoto(id) {
+  await deletePhoto(id).catch(() => {});
+  if (!config || !syncAvailable()) return;
+  try {
+    await request('DELETE', config.token, { path: `/photos/${id}` });
+  } catch { /* offline: the journal's "removed" list still hides it everywhere */ }
 }
 
 /* ---------- syncing ---------- */
@@ -157,6 +219,7 @@ export async function syncNow() {
         again = false;
         await syncOnce();
       } while (again);
+      await syncPhotos();
       config.lastSync = Date.now();
       saveConfig();
       setStatus('idle');

@@ -593,3 +593,31 @@ body.has-host-badge .screen {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* ---------- handwritten pages ---------- */
+.pages { margin-top: 1rem; }
+.page-add { display: inline-flex; align-items: center; gap: .4rem; cursor: pointer; }
+.page-list { list-style: none; padding: 0; margin: .75rem 0 0; display: grid; gap: .9rem; }
+.page-item { display: grid; grid-template-columns: 96px 1fr; gap: .75rem; align-items: start; }
+.page-thumb { display: block; padding: 0; border: 1px solid var(--line, #ddd); border-radius: 10px; overflow: hidden;
+  background: var(--surface-2, #f3f0ea); width: 96px; height: 128px; cursor: zoom-in; }
+.page-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.page-side { display: grid; gap: .4rem; min-width: 0; }
+.page-side textarea { min-height: 5.5rem; }
+.page-missing { display: grid; place-items: center; height: 100%; font-size: .75rem; color: var(--muted, #777); text-align: center; padding: .3rem; }
+.page-card { margin: 0; display: grid; grid-template-columns: 72px 1fr; gap: .75rem; align-items: start; }
+.page-card .page-thumb { width: 72px; height: 96px; }
+.page-card figcaption { display: grid; gap: .25rem; min-width: 0; }
+dialog.photo-viewer { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0;
+  border: 0; background: #000; }
+dialog.photo-viewer::backdrop { background: rgba(0,0,0,.9); }
+dialog.photo-viewer img { width: 100%; height: 100%; object-fit: contain; display: block; touch-action: pinch-zoom; }
+dialog.photo-viewer .viewer-close { position: fixed; top: calc(env(safe-area-inset-top) + .75rem); right: .75rem;
+  min-height: 44px; padding: .5rem 1rem; border-radius: 999px; border: 0; background: rgba(255,255,255,.9); font: inherit; }
+
+/* ---------- for counseling ---------- */
+.counsel-list { list-style: none; padding: 0; margin: .5rem 0 1rem; display: grid; gap: .6rem; }
+.counsel-item { margin: 0; }
+.counsel-text { white-space: pre-wrap; margin: .35rem 0; }
+.counsel-done { opacity: .65; }
+.btn-small { min-height: 40px; padding: .4rem .8rem; font-size: .9rem; }

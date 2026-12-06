@@ -78,6 +78,19 @@ Turn it on in **Journal → Keep → Cloud sync** with a passphrase of at least 
 
 Sync needs the small function in `netlify/functions/vault.mts`, which stores data with Netlify Blobs, so it only works when the app is deployed on Netlify. On GitHub Pages the app works as before, without sync.
 
+## Handwritten pages
+
+In the Journal writer, tap **📷 Add a photo of my handwritten page**. Photos are shrunk and kept on the phone
+(IndexedDB); with cloud sync on, each is encrypted before upload. Type or paste what the page says (iPhone Live
+Text works well) and it joins search, threads and Your year like any other entry.
+
+## For counseling
+
+Your year has a **For counseling** section: entries from the last 30 days that may be worth talking through,
+and fruit worth celebrating. Each can be copied as text or marked as brought. Built-in words are general on
+purpose (this code is public); add your own words and a link to your counseling notes in Journal → Keep.
+They are stored with your journal, never in the code.
+
 ## Back up your journal
 Without cloud sync, your data lives only on your phone: if you clear Safari's website data or delete the app, it's gone. With or without sync, you can also keep your own copy:
 

@@ -8,6 +8,7 @@
 import { addEntry, getDay, removeEntry, updateEntry } from '../store.js';
 import { dayKey, formatTime, pickForDay } from '../dates.js';
 import { esc, $, debounce, flash } from '../dom.js';
+import { renderPagesEditor } from './pages.js';
 
 const PROMPTS = [
   'What’s going on in life right now?',
@@ -39,6 +40,7 @@ export function renderWriter(box, { heading = 'Journal', onChange = () => {} } =
         ${entries.map((e) => entryHtml(prefix, e, prompt)).join('')}
         ${entries.length ? '' : entryHtml(prefix, null, prompt)}
       </div>
+      <div class="writer-pages"></div>
       <div class="button-row writer-actions">
         <button type="button" class="btn btn-primary" data-save-entries>Save</button>
         <button type="button" class="btn btn-quiet" data-new-entry>+ New entry</button>
@@ -118,6 +120,7 @@ export function renderWriter(box, { heading = 'Journal', onChange = () => {} } =
   });
 
   list.querySelectorAll('textarea').forEach(autoGrow);
+  renderPagesEditor($('.writer-pages', box), today, onChange);
 }
 
 function entryHtml(prefix, entry, prompt) {

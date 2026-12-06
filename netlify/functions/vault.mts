@@ -7,7 +7,11 @@
  *
  *   GET    /api/vault   -> the encrypted copy (404 if none yet)
  *   PUT    /api/vault   -> save a new encrypted copy
- *   DELETE /api/vault   -> remove the encrypted copy
+ *   DELETE /api/vault   -> remove the encrypted copy (and its photos)
+ *
+ *   GET    /api/vault/photos/:id  -> one encrypted photo of a handwritten page
+ *   PUT    /api/vault/photos/:id  -> save it (photos never change, so no If-Match)
+ *   DELETE /api/vault/photos/:id  -> remove it
  *
  * Every request carries "Authorization: Bearer <token>". The token is derived
  * on the phone from the passphrase; it is never stored here. The blob's key
@@ -18,9 +22,11 @@
  * the newer copy, merges and tries again.
  */
 import { getStore } from "@netlify/blobs";
-import type { Config } from "@netlify/functions";
+import type { Config, Context } from "@netlify/functions";
 
 const MAX_BYTES = 4 * 1024 * 1024; // ~4 MB of encrypted journal is years of entries
+const MAX_PHOTO_BYTES = 3 * 1024 * 1024; // one shrunk, encrypted photo is well under this
+const PHOTO_ID_PATTERN = /^[A-Za-z0-9-]{8,64}$/;
 const TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/; // 32 random-looking bytes, base64url
 
 const noStore = { "cache-control": "no-store" };
@@ -41,12 +47,44 @@ function isEnvelope(value: unknown): boolean {
   return v.v === 1 && typeof v.iv === "string" && typeof v.ct === "string" && Object.keys(v).length === 3;
 }
 
-export default async (req: Request) => {
+async function photo(req: Request, store: ReturnType<typeof getStore>, key: string, id: string) {
+  if (!PHOTO_ID_PATTERN.test(id)) return reply({ error: "bad_request" }, 400);
+  const photoKey = `${key}/photos/${id}`;
+
+  if (req.method === "GET") {
+    const data = await store.get(photoKey, { type: "text" });
+    if (data === null) return reply({ error: "not_found" }, 404);
+    return new Response(data, { headers: { ...noStore, "content-type": "application/json" } });
+  }
+  if (req.method === "PUT") {
+    const body = await req.text();
+    if (body.length > MAX_PHOTO_BYTES) return reply({ error: "too_large" }, 413);
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(body);
+    } catch {
+      return reply({ error: "bad_request" }, 400);
+    }
+    if (!isEnvelope(parsed)) return reply({ error: "bad_request" }, 400);
+    await store.set(photoKey, body);
+    return reply({ ok: true });
+  }
+  if (req.method === "DELETE") {
+    await store.delete(photoKey);
+    return reply({ ok: true });
+  }
+  return reply({ error: "method_not_allowed" }, 405);
+}
+
+export default async (req: Request, context: Context) => {
   const token = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
   if (!TOKEN_PATTERN.test(token)) return reply({ error: "unauthorized" }, 401);
 
   const key = await storageKeyFor(token);
   const store = getStore({ name: "safe-and-seen-vaults", consistency: "strong" });
+
+  const photoId = context.params?.id;
+  if (photoId) return photo(req, store, key, photoId);
 
   if (req.method === "GET") {
     const entry = await store.getWithMetadata(key, { type: "text" });
@@ -77,6 +115,8 @@ export default async (req: Request) => {
 
   if (req.method === "DELETE") {
     await store.delete(key);
+    const { blobs } = await store.list({ prefix: `${key}/photos/` });
+    await Promise.all(blobs.map((b) => store.delete(b.key)));
     return reply({ ok: true });
   }
 
@@ -84,7 +124,7 @@ export default async (req: Request) => {
 };
 
 export const config: Config = {
-  path: "/api/vault",
+  path: ["/api/vault", "/api/vault/photos/:id"],
   method: ["GET", "PUT", "DELETE"],
   // Slow down anyone hammering the endpoint guessing passphrases.
   rateLimit: { windowLimit: 60, windowSize: 60, aggregateBy: ["ip", "domain"] },

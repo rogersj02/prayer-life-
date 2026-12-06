@@ -6,7 +6,7 @@
 
 import {
   exportJSON, importJSON, getSettings, updateSettings,
-  customPeople, removePerson, hasSample, clearSample,
+  customPeople, removePerson, hasSample, clearSample, getCounsel, updateCounsel,
 } from '../store.js';
 import { exportMarkdown } from '../export.js';
 import {
@@ -93,6 +93,26 @@ export function renderSettings(root, onDataChange) {
       <p class="status" id="reminder-status" role="status"></p>
     </section>
 
+    <section class="card" aria-labelledby="counsel-h">
+      <h3 id="counsel-h" class="card-label">For counseling</h3>
+      <p class="muted small">Your year gathers recent entries worth bringing to counseling. Your words and link
+        are kept with your journal (encrypted if cloud sync is on).</p>
+      <div class="field">
+        <label for="counsel-link">Counseling Themes link</label>
+        <input id="counsel-link" type="url" inputmode="url" placeholder="https://claude.ai/artifact/…" value="${esc(getCounsel().link)}">
+      </div>
+      <div class="field">
+        <label for="counsel-words">Your own words worth bringing</label>
+        <textarea id="counsel-words" rows="2" placeholder="Words or phrases, separated by commas">${esc(getCounsel().words.join(', '))}</textarea>
+      </div>
+      <div class="field">
+        <label for="counsel-fruit">Your own words for fruit to celebrate</label>
+        <textarea id="counsel-fruit" rows="2" placeholder="Words or phrases, separated by commas">${esc(getCounsel().fruitWords.join(', '))}</textarea>
+      </div>
+      <button type="button" class="btn btn-primary" id="save-counsel">Save</button>
+      <p class="status" id="counsel-save-status" role="status"></p>
+    </section>
+
     ${people.length ? `
     <section class="card" aria-labelledby="people-h">
       <h3 id="people-h" class="card-label">Your names</h3>
@@ -125,6 +145,7 @@ export function renderSettings(root, onDataChange) {
 
   if (canSync) renderCloud($('#cloud-sync', root), onDataChange);
   wireSample(root, onDataChange);
+  wireCounsel(root);
   wireExport(root);
   wireImport(root, onDataChange);
   wireReminder(root);
@@ -134,6 +155,20 @@ export function renderSettings(root, onDataChange) {
       renderSettings(root, onDataChange);
       $('#reminder-time', root).focus();
     }));
+}
+
+function wireCounsel(root) {
+  const list = (id) => $(id, root).value.split(/[,\n]/).map((w) => w.trim().toLowerCase()).filter(Boolean);
+  $('#save-counsel', root).addEventListener('click', () => {
+    const link = $('#counsel-link', root).value.trim();
+    const status = $('#counsel-save-status', root);
+    if (link && !/^https:\/\//.test(link)) {
+      flash(status, 'The link needs to start with https://');
+      return;
+    }
+    updateCounsel({ link, words: list('#counsel-words'), fruitWords: list('#counsel-fruit') });
+    flash(status, 'Saved.');
+  });
 }
 
 function wireSample(root, onDataChange) {

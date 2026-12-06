@@ -10,6 +10,7 @@ import { listDays, peopleInJournal } from '../store.js';
 import { esc, $ } from '../dom.js';
 import { momentItem } from './today.js';
 import { noticeItem, workCard } from './work.js';
+import { hydrate, pageThumbs, wireViewer } from './pages.js';
 import { renderSettings } from './settings.js';
 import { renderWriter } from './writer.js';
 import { formatTime } from '../dates.js';
@@ -74,6 +75,7 @@ export function render(root) {
     renderDays(root);
   });
 
+  wireViewer($('#journal-days', root));
   renderDays(root);
   renderWriter($('#journal-writer', root), { heading: 'Write', onChange: () => renderDays(root) });
   // Settings can change the journal (import, clearing samples): re-render it all.
@@ -89,7 +91,7 @@ function renderDays(root) {
     .map((day) => {
       // With a person filter, show only that person's moments on each day (work events and notes are left out).
       if (!filters.person) return day;
-      return { ...day, moments: day.moments.filter((m) => m.who === filters.person), work: [], noticed: [], entries: [] };
+      return { ...day, moments: day.moments.filter((m) => m.who === filters.person), work: [], noticed: [], entries: [], pages: [] };
     })
     .filter((day) => !filters.person || day.moments.length)
     .filter((day) => !q || searchText(day).includes(q));
@@ -108,6 +110,7 @@ function renderDays(root) {
     return;
   }
   box.innerHTML = shown.map(dayCard).join('');
+  hydrate(box);
 }
 
 /** Everything searchable about a day, lowercased. */
@@ -120,6 +123,7 @@ function searchText(day) {
     ...day.work.flatMap((w) => [w.title, w.context, w.verse, 'work']),
     ...day.noticed.flatMap((n) => [n.text, 'god showed up']),
     ...day.entries.map((e) => e.text),
+    ...day.pages.map((p) => `${p.text} handwritten page photo`),
     ...Object.values(day.reflection),
   ].join(' \n ').toLowerCase();
 }
@@ -136,6 +140,7 @@ function dayCard(day) {
           ${day.sample ? '<span class="tag tag-sample">Sample</span>' : ''}
         </p>
       </header>
+      ${pageThumbs(day.pages)}
       ${day.entries.filter((e) => e.text.trim()).map((e) => `
         <div class="journal-entry">
           <p class="muted small"><time datetime="${esc(e.at)}">${esc(formatTime(e.at))}</time></p>

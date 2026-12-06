@@ -12,6 +12,7 @@ import {
   PARTS, THREADS, collectEntries, findThreads, kindLabel, recurringWords, threadVerse,
 } from '../threads.js';
 import { esc, $ } from '../dom.js';
+import { renderCounsel } from './counsel.js';
 
 export const title = 'Your year';
 export const tab = 'journal'; // which tab to highlight
@@ -118,11 +119,15 @@ export function render(root) {
         <a href="#pray">Morning</a> screen and it will gather here.</p>`}
     </section>
 
+    <section aria-labelledby="counsel-label" id="counsel"></section>
+
     <section aria-labelledby="months-label">
       <h2 class="section-label" id="months-label">Month by month</h2>
       ${monthsHtml(entries)}
     </section>
   `;
+
+  renderCounsel($('#counsel', root));
 
   $('#save-start', root).addEventListener('click', () => {
     const value = $('#journey-start', root).value;

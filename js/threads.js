@@ -296,6 +296,7 @@ export const THREADS = [
 const KIND_LABELS = {
   noticed: 'God showed up',
   entry: 'Journal',
+  page: 'Handwritten page',
   answered: 'Answered prayer',
   prayer: 'Prayer',
   work: 'Work',
@@ -315,24 +316,27 @@ export function collectEntries(days, prayers, start, end) {
   const inRange = (d) => d >= start && d <= end;
   for (const day of days) {
     if (!inRange(day.date)) continue;
-    for (const j of day.entries) {
-      if (j.text.trim()) out.push({ date: day.date, at: j.at, kind: 'entry', text: j.text });
+    for (const pg of day.pages) {
+      if (pg.text.trim()) out.push({ id: pg.id, date: day.date, at: pg.at, kind: 'page', text: pg.text });
     }
-    for (const n of day.noticed) out.push({ date: day.date, at: n.at, kind: 'noticed', text: n.text });
-    for (const w of day.work) out.push({ date: day.date, at: w.at, kind: 'work', text: [w.title, w.context].filter(Boolean).join('. ') });
-    for (const m of day.moments) out.push({ date: day.date, at: m.at, kind: 'moment', text: [m.text, m.note].filter(Boolean).join('. '), who: m.who });
+    for (const j of day.entries) {
+      if (j.text.trim()) out.push({ id: j.id, date: day.date, at: j.at, kind: 'entry', text: j.text });
+    }
+    for (const n of day.noticed) out.push({ id: n.id, date: day.date, at: n.at, kind: 'noticed', text: n.text });
+    for (const w of day.work) out.push({ id: w.id, date: day.date, at: w.at, kind: 'work', text: [w.title, w.context].filter(Boolean).join('. ') });
+    for (const m of day.moments) out.push({ id: m.id, date: day.date, at: m.at, kind: 'moment', text: [m.text, m.note].filter(Boolean).join('. '), who: m.who, showedUp: m.kind });
     for (const { key, label } of EVENING_PROMPTS) {
       const text = day.reflection[key].trim();
-      if (text) out.push({ date: day.date, at: `${day.date}T21:00:00`, kind: 'reflection', text, prompt: label });
+      if (text) out.push({ id: `${day.date}:${key}`, date: day.date, at: `${day.date}T21:00:00`, kind: 'reflection', text, prompt: label });
     }
   }
   for (const p of prayers) {
     const asked = dayKey(new Date(p.at));
-    if (inRange(asked)) out.push({ date: asked, at: p.at, kind: 'prayer', text: p.text });
+    if (inRange(asked)) out.push({ id: p.id, date: asked, at: p.at, kind: 'prayer', text: p.text });
     if (p.answered) {
       const answered = dayKey(new Date(p.answeredAt));
       if (inRange(answered)) {
-        out.push({ date: answered, at: p.answeredAt, kind: 'answered', text: p.answer ? `${p.text}: ${p.answer}` : p.text });
+        out.push({ id: `${p.id}:answered`, date: answered, at: p.answeredAt, kind: 'answered', text: p.answer ? `${p.text}: ${p.answer}` : p.text });
       }
     }
   }
