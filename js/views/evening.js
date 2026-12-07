@@ -1,6 +1,7 @@
 /**
  * views/evening.js — Evening (Reflect)
- * Three short prompts. Answers save quietly as you type.
+ * Three short prompts. Answers save quietly as you type. Save files tonight's
+ * answers: the form is replaced by a "Filed tonight" card with an Edit button.
  */
 
 import { EVENING_PROMPTS, CLOSING_LINE, MOMENT_KINDS } from '../content.js';
@@ -11,10 +12,14 @@ import { esc, $, debounce, flash, toast } from '../dom.js';
 
 export const title = 'Evening';
 
+let editingDate = ''; // the day whose filed answers are open again for editing
+
 export function render(root) {
   const today = dayKey();
   const day = getDay(today);
   const openCount = listRepents().filter((r) => r.status === 'open').length;
+  const answered = EVENING_PROMPTS.filter((p) => day.reflection[p.key].trim());
+  const filed = answered.length > 0 && editingDate !== today;
 
   root.innerHTML = `
     <header class="screen-head">
@@ -26,6 +31,18 @@ export function render(root) {
     ${day.moments.length ? `
       <p class="card day-glance">${esc(glance(day.moments))} <a href="#carry">See them</a></p>` : ''}
 
+    ${filed ? `
+    <section class="card reflect-filed" aria-labelledby="filed-label">
+      <h2 class="card-label" id="filed-label" tabindex="-1">✓ Filed tonight</h2>
+      <dl class="reflections">
+        ${answered.map((p) => `<dt>${esc(p.label)}</dt><dd>${esc(day.reflection[p.key])}</dd>`).join('')}
+      </dl>
+      <p class="muted small">It’s kept in your Journal under today.</p>
+      <div class="button-row">
+        <button type="button" class="btn btn-quiet btn-small" id="reflect-edit">Edit or add to it</button>
+        <a class="btn btn-quiet btn-small" href="#journal" id="reflect-journal">See it in the Journal</a>
+      </div>
+    </section>` : `
     <form class="card reflect-form" id="reflect-form">
       ${EVENING_PROMPTS.map((p) => `
         <div class="field">
@@ -34,7 +51,7 @@ export function render(root) {
         </div>`).join('')}
       <button type="submit" class="btn btn-primary btn-wide">Save</button>
       <p class="status" id="reflect-status" role="status"></p>
-    </form>
+    </form>`}
 
     <section class="card" aria-labelledby="repent-label">
       <h2 class="card-label" id="repent-label">Repentance &amp; repair</h2>
@@ -51,6 +68,18 @@ export function render(root) {
     <p class="closing">${esc(CLOSING_LINE)}</p>
   `;
 
+  $('[data-repent-open]', root).addEventListener('click', () => repentHandoff({ open: true }));
+  if (filed) {
+    $('#reflect-journal', root).addEventListener('click', () => sessionStorage.setItem('safe-and-seen:journal-section', 'days'));
+    $('#reflect-edit', root).addEventListener('click', () => {
+      editingDate = today;
+      render(root);
+      const first = root.querySelector('#reflect-form textarea');
+      first?.focus();
+    });
+    return;
+  }
+
   const status = $('#reflect-status', root);
   const saveField = debounce((field, value) => {
     setReflection(today, field, value);
@@ -59,6 +88,7 @@ export function render(root) {
 
   $('#reflect-form', root).addEventListener('input', (e) => {
     if (e.target.matches('textarea')) {
+      editingDate = today; // keep the form open (e.g. if a sync redraws the screen) until Save
       autoGrow(e.target);
       saveField(e.target.name, e.target.value);
     }
@@ -71,11 +101,19 @@ export function render(root) {
   $('#reflect-form', root).addEventListener('submit', (e) => {
     e.preventDefault();
     root.querySelectorAll('#reflect-form textarea').forEach((t) => setReflection(today, t.name, t.value));
-    flash(status, 'Saved ✓', 3000);
-    toast('Evening saved');
+    const any = EVENING_PROMPTS.some((p) => getDay(today).reflection[p.key].trim());
+    if (!any) {
+      toast('Nothing to save yet');
+      return;
+    }
+    editingDate = '';
+    render(root); // the form clears and tonight's answers are filed as a card
+    toast('Evening saved and filed');
+    const h = $('#filed-label', root);
+    h.scrollIntoView({ block: 'center' });
+    h.focus({ preventScroll: true });
   });
   root.querySelectorAll('textarea').forEach(autoGrow);
-  $('[data-repent-open]', root).addEventListener('click', () => repentHandoff({ open: true }));
 }
 
 /**

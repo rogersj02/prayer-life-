@@ -801,3 +801,5 @@ dialog.photo-viewer .viewer-close { position: fixed; top: calc(env(safe-area-ins
 .tile-list li { padding: .6rem 0; border-top: 1px solid var(--line); }
 .tile-list p { margin: 0; }
 .tile-text { white-space: pre-wrap; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.reflect-filed .card-label { color: var(--sky-ink, var(--ink)); }
+.reflect-filed .reflections { margin: .5rem 0; }

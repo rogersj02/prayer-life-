@@ -31,6 +31,11 @@ const SECTIONS = [['write', '✎ Write'], ['days', '▤ Past days'], ['keep', '�
 
 export function render(root) {
   // Arriving from a word on "Your year": search for it.
+  // Arriving from "See it in the Journal": open Past days.
+  if (sessionStorage.getItem('safe-and-seen:journal-section') === 'days') {
+    sessionStorage.removeItem('safe-and-seen:journal-section');
+    section = 'days';
+  }
   const wanted = sessionStorage.getItem('safe-and-seen:search');
   if (wanted) {
     sessionStorage.removeItem('safe-and-seen:search');
