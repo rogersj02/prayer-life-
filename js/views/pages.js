@@ -12,33 +12,38 @@ import { formatTime } from '../dates.js';
 import { esc, $, flash } from '../dom.js';
 
 /**
- * The editor for one day's pages (today's, in the writing card).
+ * The photos for the entry being written (in the writing card). Only photos
+ * not yet filed show here; once the entry is saved they move into its card.
  * @param {HTMLElement} box
  * @param {string} date
  * @param {Function} onChange
+ * @param {() => string} entryId  the entry being written, if it exists yet
  */
-export function renderPagesEditor(box, date, onChange = () => {}) {
+export function renderPagesEditor(box, date, onChange = () => {}, entryId = () => '') {
   if (!photosAvailable()) {
     box.innerHTML = '';
     return;
   }
-  const pages = getDay(date).pages;
+  const pages = getDay(date).pages.filter((p) => !p.filed);
+  const again = () => renderPagesEditor(box, date, onChange, entryId);
   box.innerHTML = `
-    <div class="pages">
+    <div class="pages${pages.length ? ' pages-draft' : ''}">
+      ${pages.length ? `<p class="pages-draft-note">📎 ${pages.length === 1 ? 'This photo goes' : 'These photos go'} with the
+        entry you’re writing. Tap Save and ${pages.length === 1 ? 'it moves' : 'they move'} into that entry.</p>` : ''}
       ${pages.map((p) => `
         <div class="page-item" data-page="${esc(p.id)}">
           <button type="button" class="page-thumb" data-view-photo="${esc(p.id)}" aria-label="View the page photo full size">
             <img data-photo-id="${esc(p.id)}" alt="Handwritten page, ${esc(formatTime(p.at))}">
           </button>
           <div class="page-side">
-            <label for="pt-${esc(p.id)}" class="writer-time">Page photo, ${esc(formatTime(p.at))}</label>
+            <label for="pt-${esc(p.id)}" class="writer-time">Page photo for this entry, ${esc(formatTime(p.at))}</label>
             <textarea id="pt-${esc(p.id)}" data-page-text="${esc(p.id)}" rows="3"
               placeholder="What it says (optional). This is what search and your threads read.">${esc(p.text)}</textarea>
             <button type="button" class="link-button" data-remove-page="${esc(p.id)}">Remove photo</button>
           </div>
         </div>`).join('')}
       <label class="btn btn-quiet file-button page-add">
-        📷 ${pages.length ? 'Add another page' : 'Add a photo of my handwritten page'}
+        📷 ${pages.length ? 'Add another page to this entry' : 'Add a photo of my handwritten page'}
         <input type="file" accept="image/*" class="visually-hidden" data-add-page>
       </label>
       ${pages.length ? `<p class="muted small">Tip: on iPhone, open the photo in Photos, press and hold the handwriting
@@ -57,8 +62,8 @@ export function renderPagesEditor(box, date, onChange = () => {}) {
       const blob = await compress(file);
       const id = newId();
       await putPhoto(id, blob, false);
-      addPage(date, id);
-      renderPagesEditor(box, date, onChange);
+      addPage(date, id, entryId() || '');
+      again();
       flash($('[data-pages-status]', box), 'Photo saved. Add what it says if you like.', 4000);
       $(`[data-page-text="${CSS.escape(id)}"]`, box)?.focus();
       onChange();
@@ -97,7 +102,7 @@ export function renderPagesEditor(box, date, onChange = () => {}) {
       const id = rm.dataset.removePage;
       removePage(date, id);
       await forgetPhoto(id);
-      renderPagesEditor(box, date, onChange);
+      again();
       flash($('[data-pages-status]', box), 'Photo removed.');
       onChange();
     }

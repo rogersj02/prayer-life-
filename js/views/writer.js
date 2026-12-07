@@ -5,11 +5,11 @@
  * Used on the Morning screen and at the top of the Journal.
  */
 
-import { addEntry, getDay, updateEntry } from '../store.js';
+import { addEntry, getDay, setPage, updateEntry } from '../store.js';
 import { dayKey, pickForDay } from '../dates.js';
 import { esc, $, flash, toast } from '../dom.js';
 import { entryFold } from './entry.js';
-import { renderPagesEditor } from './pages.js';
+import { hydrate, pageThumbs, renderPagesEditor, wireViewer } from './pages.js';
 
 const PROMPTS = [
   'What’s going on in life right now?',
@@ -33,14 +33,19 @@ let uidCounter = 0;
 export function renderWriter(box, { heading = 'Journal', onChange = () => {} } = {}) {
   const today = dayKey();
   const prefix = `w${(uidCounter += 1)}`;
-  const entries = getDay(today).entries.filter((e) => e.text.trim());
+  const day = getDay(today);
+  const entries = day.entries.filter((e) => e.text.trim());
+  const ids = new Set(entries.map((e) => e.id));
+  const filed = day.pages.filter((p) => p.filed);
+  const loose = filed.filter((p) => !ids.has(p.entry)); // photos saved on their own
   const prompt = pickForDay(PROMPTS, today);
 
   box.innerHTML = `
     <section class="card writer" aria-labelledby="${prefix}-h">
       <h2 class="card-label" id="${prefix}-h">${esc(heading)}</h2>
-      ${entries.length ? `<div class="writer-saved" role="group" aria-label="Saved today">
-        ${entries.map((e) => entryFold(e, today, { label: 'Saved' })).join('')}
+      ${entries.length || loose.length ? `<div class="writer-saved" role="group" aria-label="Saved today">
+        ${entries.map((e) => entryFold(e, today, { label: 'Saved', pages: filed.filter((p) => p.entry === e.id) })).join('')}
+        ${pageThumbs(loose)}
       </div>` : ''}
       <div class="field writer-title">
         <label for="${prefix}-title">Title <span class="muted">(optional, so you can find it later)</span></label>
@@ -71,6 +76,8 @@ export function renderWriter(box, { heading = 'Journal', onChange = () => {} } =
     if (!id) {
       if (!text.trim()) return false;
       id = addEntry(today, text, title).id;
+      // Photos added before any writing belong to this entry.
+      for (const p of getDay(today).pages) if (!p.filed && !p.entry) setPage(today, p.id, { entry: id });
     } else {
       updateEntry(today, id, text, title);
     }
@@ -95,18 +102,31 @@ export function renderWriter(box, { heading = 'Journal', onChange = () => {} } =
   // Save: file this entry as a card and give a fresh box.
   $('[data-save-entries]', box).addEventListener('click', () => {
     const had = saveNow() || Boolean(id);
+    const drafts = getDay(today).pages.filter((p) => !p.filed);
+    if ((!had || !area.value.trim()) && drafts.length) {
+      // Photos with no writing: save them as a page on their own.
+      drafts.forEach((p) => setPage(today, p.id, { filed: true, entry: '' }));
+      renderWriter(box, { heading, onChange });
+      toast(drafts.length === 1 ? 'Page photo saved' : 'Page photos saved');
+      onChange();
+      return;
+    }
     if (!had || !area.value.trim()) {
       toast(entries.length ? 'Everything is saved' : 'Nothing to save yet');
       area.focus();
       return;
     }
+    drafts.forEach((p) => setPage(today, p.id, { filed: true, entry: id }));
     renderWriter(box, { heading, onChange });
-    toast('Journal entry saved');
+    toast(drafts.length ? `Journal entry saved with ${drafts.length === 1 ? 'its photo' : `${drafts.length} photos`}` : 'Journal entry saved');
+    onChange();
     $('textarea', box)?.focus();
   });
 
   autoGrow(area);
-  renderPagesEditor($('.writer-pages', box), today, onChange);
+  renderPagesEditor($('.writer-pages', box), today, onChange, () => id || '');
+  hydrate(box);
+  wireViewer(box);
 }
 
 /** Let a textarea grow with its content so nothing is hidden. */

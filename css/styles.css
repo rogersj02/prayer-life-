@@ -773,3 +773,8 @@ dialog.photo-viewer .viewer-close { position: fixed; top: calc(env(safe-area-ins
 .journal-count-row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: .5rem; }
 .journal-count-row .result-count { margin: 0; }
 .tabbar a { font-size: 0.7rem; letter-spacing: 0; }
+
+/* ---------- photos that belong to the entry being written ---------- */
+.pages-draft { border: 2px dashed color-mix(in srgb, var(--peach-ink) 45%, transparent); border-radius: 14px; padding: .75rem; margin-top: -.25rem; }
+.pages-draft-note { margin: 0 0 .6rem; font-size: .92rem; }
+.entry-body .page-list { margin: 0 0 .6rem; }

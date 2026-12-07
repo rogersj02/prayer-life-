@@ -14,7 +14,8 @@
  *       work: [{ id, title, context, verse, theme, at }],  // work events and their verse
  *       noticed: [{ id, text, at }],    // "where God showed up" notes
  *       entries: [{ id, title, text, at, changed }],  // free journal writing (title optional)
- *       pages: [{ id, text, at, changed }],    // photos of handwritten pages (images live in photos.js)
+ *       pages: [{ id, text, entry, filed, at, changed }], // photos of handwritten pages (images live in photos.js);
+ *                                          // entry = the journal entry it belongs to, filed = saved (not a draft)
  *       repents: [{ id, at, who, text, drivers: [], led, prayer, status: open|repaired|god,
  *                   repair: { actions: [], text, grace, next, at } | null, changed }],  // Repentance & repair
  *       reflection: { safety, closed, melody },
@@ -131,6 +132,8 @@ function cleanDay(date, raw = {}) {
         .map((p) => ({
           id: String(p.id),
           text: typeof p.text === 'string' ? p.text : '',
+          entry: typeof p.entry === 'string' ? p.entry : '',
+          filed: p.filed !== false, // older photos count as filed
           at: p.at || new Date(`${date}T12:00:00`).toISOString(),
           changed: Number(p.changed) || 0,
         }))
@@ -739,8 +742,8 @@ export function listRepents() {
 /* ---------- photos of handwritten pages ---------- */
 
 /** Record a page photo (the image itself is saved by photos.js under the same id). */
-export function addPage(date, id) {
-  const page = { id, text: '', at: new Date().toISOString(), changed: Date.now() };
+export function addPage(date, id, entry = '') {
+  const page = { id, text: '', entry, filed: false, at: new Date().toISOString(), changed: Date.now() };
   ensureDay(date).pages.push(page);
   save();
   return page;
@@ -751,6 +754,16 @@ export function setPageText(date, id, text) {
   const page = state.days[date]?.pages.find((p) => p.id === id);
   if (!page || page.text === text) return;
   page.text = text;
+  page.changed = Date.now();
+  save();
+}
+
+/** Tie a page to an entry and/or mark it filed. */
+export function setPage(date, id, { entry, filed }) {
+  const page = state.days[date]?.pages.find((p) => p.id === id);
+  if (!page) return;
+  if (entry !== undefined) page.entry = entry;
+  if (filed !== undefined) page.filed = filed;
   page.changed = Date.now();
   save();
 }

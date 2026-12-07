@@ -8,6 +8,7 @@
 import { formatTime } from '../dates.js';
 import { topicsOf } from '../threads.js';
 import { esc } from '../dom.js';
+import { pageThumbs } from './pages.js';
 
 /** The title, or the first line cut to about 60 characters on a word. */
 export function entryHeading(e) {
@@ -23,19 +24,21 @@ export function entryHeading(e) {
  * A folded entry.
  * @param {{ id, title, text, at }} e
  * @param {string} date  the day it belongs to (for Delete)
- * @param {{ open?: boolean, label?: string }} options
+ * @param {{ open?: boolean, label?: string, pages?: object[] }} options  pages = photos that belong to it
  */
-export function entryFold(e, date, { open = false, label = 'Journal' } = {}) {
+export function entryFold(e, date, { open = false, label = 'Journal', pages = [] } = {}) {
   const topics = topicsOf(e.text);
   return `
     <details class="entry-fold"${open ? ' open' : ''}>
       <summary>
         <span class="entry-head">${esc(entryHeading(e))}</span>
         <span class="entry-sub muted small">${esc(label)} · <time datetime="${esc(e.at)}">${esc(formatTime(e.at))}</time>${
-          topics.length ? ` · ${topics.map(esc).join(', ')}` : ''}</span>
+          topics.length ? ` · ${topics.map(esc).join(', ')}` : ''}${
+          pages.length ? ` · 📷 ${pages.length} page${pages.length === 1 ? '' : 's'}` : ''}</span>
       </summary>
       <div class="entry-body">
         <p class="journal-entry-text">${esc(e.text.trim())}</p>
+        ${pageThumbs(pages)}
         <div class="entry-actions">
           <button type="button" class="btn btn-quiet btn-small" data-edit-item="${esc(e.id)}"
             aria-label="Edit or move “${esc(entryHeading(e))}”">Edit</button>

@@ -231,9 +231,10 @@ function dayCard(day) {
         ${dayIndex(day, entries, reflections)}
       </summary>
       <div class="day-body">
-      ${pageThumbs(day.pages)}
+      ${pageThumbs(day.pages.filter((p) => !entries.some((e) => e.id === p.entry)))}
       ${entries.map((e) => entryFold(e, day.date, {
         open: Boolean(q) && `${e.title || ''} ${e.text}`.toLowerCase().includes(q),
+        pages: day.pages.filter((p) => p.entry === e.id),
       })).join('')}
       ${day.moments.length ? `<ul class="moment-list">${day.moments.map((m) => momentItem(m)).join('')}</ul>` : ''}
       ${day.noticed.length ? `
