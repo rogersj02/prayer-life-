@@ -6,14 +6,20 @@
  */
 
 import { DRIVERS, OTHER_PERSON, REPAIR_ACTIONS, REPAIR_STATUS, REPENT_VERSES } from '../content.js';
-import { dayKey, parseKey, relativeDay } from '../dates.js';
-import { addRepent, allPeople, listRepents, removeRepent, setRepair } from '../store.js';
-import { esc, $, flash } from '../dom.js';
+import { dayKey, formatDay, parseKey, relativeDay } from '../dates.js';
+import {
+  addRepent, allPeople, listRepents, removeEntry, removeMoment, removeNoticed, removeRepent, setRepair,
+} from '../store.js';
+import { esc, $, flash, toast } from '../dom.js';
+import { openEditor } from './edit.js';
 
 export const title = 'Repentance & repair';
 export const tab = 'reflect';
 
-/** Other screens can open this one with the form ready: handoff({ open, who, text, focus }). */
+/**
+ * Other screens can open this one with the form ready: handoff({ open, who, text, focus, from }).
+ * `from` ({ type, date, id }) moves a journal entry, note or moment here: it's removed there on save.
+ */
 const HANDOFF = 'safe-and-seen:repent';
 export function handoff(data) {
   sessionStorage.setItem(HANDOFF, JSON.stringify(data));
@@ -25,10 +31,12 @@ function takeHandoff() {
 }
 
 let repairing = null; // id of the entry whose "make it right" form is open
+let moving = null;    // { type, date, id } of a journal item being moved here
 
 export function render(root) {
   const ask = takeHandoff();
   if (ask.focus) repairing = ask.focus;
+  if (ask.open) moving = ask.from || null;
   const all = listRepents();
   const open = all.filter((r) => r.status === 'open');
   const done = all.filter((r) => r.status !== 'open');
@@ -42,6 +50,15 @@ export function render(root) {
         Not a scorecard: a record of grace.</p>
     </header>
 
+    <details class="card when-to">
+      <summary>When to come here</summary>
+      <p>When you see that you went your own way and something may need making right: you snapped, shut
+        someone out, avoided a hard conversation, pushed your own plan, or said something you regret.</p>
+      <p>Not sure yet? Write it in your journal first. Any journal entry, note or moment can be moved here later:
+        tap it, then <strong>Move to Repentance &amp; repair</strong>.</p>
+      <p>It stays <strong>Still open</strong> until you make it right, and Morning will gently remind you.</p>
+    </details>
+
     <figure class="card verse">
       <blockquote><p>${esc(verse.text)}</p></blockquote>
       <figcaption>${esc(verse.ref)} <span class="muted">(NIV)</span></figcaption>
@@ -51,6 +68,8 @@ export function render(root) {
       aria-controls="repent-form">+ A time I went my own way</button></p>
     <form class="card repent-form" id="repent-form" hidden novalidate>
       <h2 class="card-label">When I went my own way</h2>
+      ${moving ? `<p class="move-note">Moving this from your journal (${esc(formatDay(moving.date))}). It will be taken
+        out of the journal when you save, so it’s only kept here.</p>` : ''}
       ${logFields(ask)}
       <div class="button-row">
         <button type="submit" class="btn btn-primary">Save</button>
@@ -83,7 +102,12 @@ export function render(root) {
     newBtn.setAttribute('aria-expanded', String(on));
   };
   newBtn.addEventListener('click', () => { showForm(true); $('#rp-text', root).focus(); });
-  $('#repent-cancel', root).addEventListener('click', () => { form.reset(); showForm(false); newBtn.focus(); });
+  $('#repent-cancel', root).addEventListener('click', () => {
+    form.reset();
+    if (moving) { moving = null; $('.move-note', root)?.remove(); toast('Nothing moved'); }
+    showForm(false);
+    newBtn.focus();
+  });
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const text = $('#rp-text', root).value.trim();
@@ -93,11 +117,15 @@ export function render(root) {
       return;
     }
     const data = new FormData(form);
-    addRepent(dayKey(), {
+    addRepent(moving ? moving.date : dayKey(), {
       who: data.get('who') || '', text, drivers: data.getAll('driver'), led: data.get('led') || '', prayer: data.get('prayer') || '',
     });
+    const moved = moving;
+    if (moved) ({ entries: removeEntry, noticed: removeNoticed, moments: removeMoment })[moved.type]?.(moved.date, moved.id);
+    moving = null;
     render(root);
-    flash($('#repent-status', root), 'Saved. It waits under Still open until you make it right.', 4000);
+    toast(moved ? 'Moved to Repentance & repair' : 'Saved');
+    flash($('#repent-status', root), 'It waits under Still open until you make it right.', 5000);
     $('#open-label', root).setAttribute('tabindex', '-1');
     $('#open-label', root).focus();
   });
@@ -110,13 +138,15 @@ export function render(root) {
       $(`#rf-${CSS.escape(btn.dataset.repair)} textarea`, root)?.focus();
     }));
   root.querySelectorAll('form[data-repair-form]').forEach(wireRepairForm.bind(null, root, all));
+  root.querySelectorAll('[data-edit-repent]').forEach((btn) =>
+    btn.addEventListener('click', () => openEditor(btn.dataset.editRepent, () => render(root))));
   root.querySelectorAll('[data-remove-repent]').forEach((btn) =>
     btn.addEventListener('click', () => {
       if (!btn.dataset.armed) { btn.dataset.armed = '1'; btn.textContent = 'Tap again to remove'; return; }
       const r = all.find((x) => x.id === btn.dataset.removeRepent);
       removeRepent(r.date, r.id);
       render(root);
-      flash($('#repent-status', root), 'Removed.');
+      toast('Removed');
     }));
 
   if (ask.focus) {
@@ -191,7 +221,8 @@ function card(r) {
       ${repairing === r.id ? repairForm(r) : `
         <div class="button-row">
           <button type="button" class="btn ${r.status === 'open' ? 'btn-primary' : 'btn-quiet'} btn-small" data-repair="${esc(r.id)}">
-            ${r.status === 'open' ? (r.repair ? 'Keep making it right' : 'Make it right') : 'Edit'}</button>
+            ${r.status === 'open' ? (r.repair ? 'Keep making it right' : 'Make it right') : 'Edit how I made it right'}</button>
+          <button type="button" class="btn btn-quiet btn-small" data-edit-repent="${esc(r.id)}">Edit what happened</button>
           <button type="button" class="link-button" data-remove-repent="${esc(r.id)}">Remove</button>
         </div>`}
     </li>`;
@@ -253,8 +284,8 @@ function wireRepairForm(root, all, form) {
     });
     repairing = null;
     render(root);
-    flash($('#repent-status', root), status === 'open' ? 'Saved. It stays open for now.'
-      : status === 'god' ? 'Saved. Left in God’s hands.' : 'Made right. Thank God for his grace.', 4000);
+    toast(status === 'open' ? 'Saved. It stays open for now.'
+      : status === 'god' ? 'Saved. Left in God’s hands.' : 'Made right. Thank God for his grace.', 3500);
     const moved = $(`#rp-${CSS.escape(r.id)}`, root);
     moved?.setAttribute('tabindex', '-1');
     moved?.focus();

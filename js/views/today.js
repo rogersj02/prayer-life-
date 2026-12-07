@@ -6,7 +6,7 @@
 import { VERSES, MOMENT_KINDS, DEFAULT_KIND } from '../content.js';
 import { dayKey, pickForDay, formatTime } from '../dates.js';
 import { addMoment, addPerson, allPeople, getDay, removeMoment } from '../store.js';
-import { esc, $, flash } from '../dom.js';
+import { esc, $, flash, toast } from '../dom.js';
 import { handoff as repentHandoff } from './repair.js';
 import { renderWhere } from './where.js';
 
@@ -120,6 +120,8 @@ export function momentItem(m, removable = false) {
       </div>
       <p class="moment-text">${esc(m.text)}</p>
       ${m.note ? `<p class="moment-note">${esc(m.note)}</p>` : ''}
+      <button type="button" class="link-button edit-link" data-edit-item="${esc(m.id)}"
+        aria-label="Edit moment: ${esc(m.text)}">Edit</button>
       ${removable ? `<button type="button" class="icon-button" data-remove="${esc(m.id)}"
           aria-label="Remove moment: ${esc(m.text)}">×</button>` : ''}
     </li>`;
@@ -164,6 +166,7 @@ function wireForm(root, today) {
     error.textContent = '';
     renderList(root, today);
     flash($('#moment-status', root), 'Saved. Thank you for noticing.');
+    toast('Moment saved');
   });
 
   $('#moment-note', root).addEventListener('input', (e) => autoGrow(e.target));

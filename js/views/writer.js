@@ -1,13 +1,14 @@
 /**
  * views/writer.js — free journal writing
  * A roomy space to write about what's going on in life, any time of day.
- * Today's entries are shown and editable; each saves as you type.
+ * Today's saved entries show as cards; a fresh box below saves as you type.
  * Used on the Morning screen and at the top of the Journal.
  */
 
-import { addEntry, getDay, removeEntry, updateEntry } from '../store.js';
+import { addEntry, getDay, updateEntry } from '../store.js';
 import { dayKey, formatTime, pickForDay } from '../dates.js';
-import { esc, $, debounce, flash } from '../dom.js';
+import { esc, $, flash, toast } from '../dom.js';
+import { openEditor } from './edit.js';
 import { renderPagesEditor } from './pages.js';
 
 const PROMPTS = [
@@ -23,117 +24,89 @@ let uidCounter = 0;
 
 /**
  * Draw the writing space into `box`.
+ * Saved entries show as cards (tap Edit to change or move one); below them is
+ * always a fresh box. Typing saves as you go; Save files the entry as a card
+ * and clears the box for the next one.
  * @param {HTMLElement} box
  * @param {{ heading?: string, onChange?: Function }} options
  */
 export function renderWriter(box, { heading = 'Journal', onChange = () => {} } = {}) {
   const today = dayKey();
   const prefix = `w${(uidCounter += 1)}`;
-  const entries = getDay(today).entries;
+  const entries = getDay(today).entries.filter((e) => e.text.trim());
   const prompt = pickForDay(PROMPTS, today);
 
   box.innerHTML = `
     <section class="card writer" aria-labelledby="${prefix}-h">
       <h2 class="card-label" id="${prefix}-h">${esc(heading)}</h2>
-      <p class="muted small">Write as much as you like, whenever you like. It saves as you go.</p>
-      <div class="writer-entries">
-        ${entries.map((e) => entryHtml(prefix, e, prompt)).join('')}
-        ${entries.length ? '' : entryHtml(prefix, null, prompt)}
+      ${entries.length ? `<ul class="writer-saved" aria-label="Saved today">
+        ${entries.map((e) => `
+          <li class="writer-card">
+            <p class="muted small">Saved · started ${esc(formatTime(e.at))}</p>
+            <p class="journal-entry-text">${esc(e.text.trim())}</p>
+            <button type="button" class="btn btn-quiet btn-small" data-edit-entry="${esc(e.id)}"
+              aria-label="Edit or move the entry from ${esc(formatTime(e.at))}">Edit</button>
+          </li>`).join('')}
+      </ul>` : ''}
+      <div class="field writer-new">
+        <label for="${prefix}-new">${entries.length ? 'Write another entry' : 'Write freely, whenever you like'}</label>
+        <textarea id="${prefix}-new" rows="6" placeholder="${esc(prompt)}"></textarea>
+        <p class="muted small" data-writer-hint>It saves as you type. Tap Save when you’re done to file it.</p>
       </div>
       <div class="writer-pages"></div>
       <div class="button-row writer-actions">
         <button type="button" class="btn btn-primary" data-save-entries>Save</button>
-        <button type="button" class="btn btn-quiet" data-new-entry>+ New entry</button>
       </div>
       <p class="status" role="status" data-writer-status></p>
     </section>`;
 
+  const area = $(`#${prefix}-new`, box);
   const status = $('[data-writer-status]', box);
-  const list = $('.writer-entries', box);
+  let id = null;
+  let timer = null;
 
-  // Save each entry a moment after typing stops (or right away on leaving it).
-  const pending = new Map();
-  const saveNow = (area) => {
-    clearTimeout(pending.get(area));
-    pending.delete(area);
+  const saveNow = () => {
+    clearTimeout(timer);
     const text = area.value;
-    if (!area.dataset.id) {
-      if (!text.trim()) return;
-      area.dataset.id = addEntry(today, text).id;
-      area.closest('.writer-entry').querySelector('.writer-time').textContent = `Started ${formatTime(new Date().toISOString())}`;
+    if (!id) {
+      if (!text.trim()) return false;
+      id = addEntry(today, text).id;
     } else {
-      updateEntry(today, area.dataset.id, text);
+      updateEntry(today, id, text);
     }
-    flash(status, 'Saved', 1500);
+    flash(status, 'Saving as you type…', 1200);
     onChange();
-  };
-  const saveSoon = (area) => {
-    clearTimeout(pending.get(area));
-    pending.set(area, setTimeout(() => saveNow(area), 600));
+    return true;
   };
 
-  list.addEventListener('input', (e) => {
-    if (!e.target.matches('textarea')) return;
-    autoGrow(e.target);
-    saveSoon(e.target);
+  area.addEventListener('input', () => {
+    autoGrow(area);
+    clearTimeout(timer);
+    timer = setTimeout(saveNow, 600);
   });
-  list.addEventListener('focusout', (e) => {
-    if (e.target.matches('textarea') && pending.has(e.target)) saveNow(e.target);
-  });
+  area.addEventListener('blur', () => { if (timer) saveNow(); });
 
-  list.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-remove-entry]');
-    if (!btn) return;
-    if (btn.dataset.armed !== 'yes') {
-      btn.dataset.armed = 'yes';
-      btn.textContent = 'Tap again to remove';
-      return;
-    }
-    const wrap = btn.closest('.writer-entry');
-    const area = $('textarea', wrap);
-    clearTimeout(pending.get(area));
-    if (area.dataset.id) removeEntry(today, area.dataset.id);
-    wrap.remove();
-    if (!list.querySelector('.writer-entry')) list.insertAdjacentHTML('beforeend', entryHtml(prefix, null, prompt));
-    flash(status, 'Entry removed.');
-    onChange();
-  });
-
-  // The Save button: save everything now (it also saves as you type).
+  // Save: file this entry as a card and give a fresh box.
   $('[data-save-entries]', box).addEventListener('click', () => {
-    list.querySelectorAll('textarea').forEach((area) => {
-      pending.set(area, null);
-      saveNow(area);
-    });
-    flash(status, 'Saved ✓', 3000);
-  });
-
-  $('[data-new-entry]', box).addEventListener('click', () => {
-    const blank = [...list.querySelectorAll('textarea')].find((t) => !t.value.trim());
-    if (blank) {
-      blank.focus();
+    const had = saveNow() || Boolean(id);
+    if (!had || !area.value.trim()) {
+      toast(entries.length ? 'Everything is saved' : 'Nothing to save yet');
+      area.focus();
       return;
     }
-    list.insertAdjacentHTML('beforeend', entryHtml(prefix, null, prompt));
-    const areas = list.querySelectorAll('textarea');
-    areas[areas.length - 1].focus();
+    renderWriter(box, { heading, onChange });
+    toast('Journal entry saved');
+    $('textarea', box)?.focus();
   });
 
-  list.querySelectorAll('textarea').forEach(autoGrow);
-  renderPagesEditor($('.writer-pages', box), today, onChange);
-}
+  box.querySelectorAll('[data-edit-entry]').forEach((btn) =>
+    btn.addEventListener('click', () => openEditor(btn.dataset.editEntry, () => {
+      renderWriter(box, { heading, onChange });
+      onChange();
+    })));
 
-function entryHtml(prefix, entry, prompt) {
-  const id = `${prefix}-${entry ? entry.id : `new${Math.random().toString(36).slice(2, 7)}`}`;
-  return `
-    <div class="writer-entry">
-      <div class="writer-meta">
-        <label for="${esc(id)}" class="writer-time">${entry ? `Started ${esc(formatTime(entry.at))}` : 'New entry'}</label>
-        <button type="button" class="link-button" data-remove-entry>Remove</button>
-      </div>
-      <textarea id="${esc(id)}" rows="6" ${entry ? `data-id="${esc(entry.id)}"` : ''}
-                placeholder="${esc(prompt)}">${entry ? esc(entry.text) : ''}</textarea>
-    </div>`;
+  autoGrow(area);
+  renderPagesEditor($('.writer-pages', box), today, onChange);
 }
 
 /** Let a textarea grow with its content so nothing is hidden. */

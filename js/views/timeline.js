@@ -12,7 +12,8 @@ import {
   addLifeEvent, listLifeEvents, listPrayers, listRepents, realDays, removeLifeEvent, tripDays,
 } from '../store.js';
 import { collectEntries, findThreads } from '../threads.js';
-import { esc, $, flash } from '../dom.js';
+import { esc, $, flash, toast } from '../dom.js';
+import { openEventEditor } from './edit.js';
 
 export const title = 'God showing up';
 export const tab = 'journal';
@@ -85,8 +86,10 @@ export function render(root) {
         the top of the timeline.</p>
       ${events.length ? `<ul class="ev-list">${events.map((e) => `
         <li><span><strong>${e.kind ? '✈ ' : ''}${esc(e.name)}</strong> <span class="muted small">${esc(rangeText(e))}${e.ongoing ? ' (now)' : ''}</span></span>
+          <span class="ev-actions"><button type="button" class="link-button" data-edit-event="${esc(e.id)}"
+            aria-label="Edit ${esc(e.name)}">Edit</button>
           <button type="button" class="link-button" data-remove-event="${esc(e.id)}"
-            aria-label="Remove ${esc(e.name)}">Remove</button></li>`).join('')}</ul>` : ''}
+            aria-label="Remove ${esc(e.name)}">Remove</button></span></li>`).join('')}</ul>` : ''}
       <form id="ev-form" class="ev-form" novalidate>
         <div class="field">
           <label for="ev-kind">Kind</label>
@@ -141,8 +144,13 @@ export function render(root) {
     if (start.slice(0, 4) !== String(year)) year = Number(start.slice(0, 4));
     render(root);
     flash($('#ev-status', root), `Added “${name}” to the timeline.`);
+    toast('Added to the timeline');
     $('#ev-name', root).focus();
   });
+  root.querySelectorAll('[data-edit-event]').forEach((b) => b.addEventListener('click', () => {
+    const ev = listLifeEvents().find((x) => x.id === b.dataset.editEvent);
+    if (ev) openEventEditor(ev, () => render(root));
+  }));
   root.querySelectorAll('[data-remove-event]').forEach((b) => b.addEventListener('click', () => {
     if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Tap again to remove'; return; }
     removeLifeEvent(b.dataset.removeEvent);

@@ -99,6 +99,7 @@ function cleanDay(date, raw = {}) {
           note: typeof m.note === 'string' ? m.note : '',
           kind: MOMENT_KINDS[m.kind] ? m.kind : DEFAULT_KIND,
           at: m.at || new Date(`${date}T12:00:00`).toISOString(),
+          changed: Number(m.changed) || 0,
         }))
     : [];
   day.work = Array.isArray(raw.work)
@@ -111,6 +112,7 @@ function cleanDay(date, raw = {}) {
           verse: String(w.verse || ''),
           theme: String(w.theme || ''),
           at: w.at || new Date(`${date}T12:00:00`).toISOString(),
+          changed: Number(w.changed) || 0,
         }))
     : [];
   day.noticed = Array.isArray(raw.noticed)
@@ -120,6 +122,7 @@ function cleanDay(date, raw = {}) {
           id: String(n.id || uid()),
           text: n.text,
           at: n.at || new Date(`${date}T12:00:00`).toISOString(),
+          changed: Number(n.changed) || 0,
         }))
     : [];
   day.pages = Array.isArray(raw.pages)
@@ -291,18 +294,7 @@ function ensureDay(date) {
   return state.days[date];
 }
 
-/** Combine two lists by id, leaving out removed ids. Returns { list, added }. */
-function unionById(mine, theirs, removed) {
-  const mineIds = new Set(mine.map((x) => x.id));
-  const byId = new Map();
-  for (const x of [...mine, ...theirs]) {
-    if (!removed.has(x.id) && !byId.has(x.id)) byId.set(x.id, x);
-  }
-  const added = theirs.filter((x) => !mineIds.has(x.id) && !removed.has(x.id)).length;
-  return { list: [...byId.values()].sort((a, b) => a.at.localeCompare(b.at)), added };
-}
-
-/** Like unionById, but for items that can be edited: the most recently changed copy wins. */
+/** Combine two lists by id, leaving out removed ids; for each item the most recently changed copy wins. */
 function unionLatest(mine, theirs, removed) {
   const mineIds = new Set(mine.map((x) => x.id));
   const byId = new Map();
@@ -325,9 +317,10 @@ function unionLatest(mine, theirs, removed) {
 function mergeDay(mine, theirs) {
   const before = JSON.stringify(mine);
   const removed = new Set([...mine.removed, ...theirs.removed]);
-  const moments = unionById(mine.moments, theirs.moments, removed);
-  const work = unionById(mine.work, theirs.work, removed);
-  const noticed = unionById(mine.noticed, theirs.noticed, removed);
+  // Editable lists: the most recently changed copy of each wins.
+  const moments = unionLatest(mine.moments, theirs.moments, removed);
+  const work = unionLatest(mine.work, theirs.work, removed);
+  const noticed = unionLatest(mine.noticed, theirs.noticed, removed);
   mine.moments = moments.list;
   mine.work = work.list;
   const entries = unionLatest(mine.entries, theirs.entries, removed);
@@ -452,8 +445,32 @@ export function addMoment(date, { who, text, kind, note = '' }) {
     note: note.trim(),
     kind: MOMENT_KINDS[kind] ? kind : DEFAULT_KIND,
     at: new Date().toISOString(),
+    changed: Date.now(),
   });
   save();
+}
+
+/** Change a saved moment: { who, text, note, kind }. */
+export function updateMoment(date, id, patch) {
+  const m = state.days[date]?.moments.find((x) => x.id === id);
+  if (!m) return;
+  if (typeof patch.who === 'string' && patch.who) m.who = patch.who;
+  if (typeof patch.text === 'string' && patch.text.trim()) m.text = patch.text.trim();
+  if (typeof patch.note === 'string') m.note = patch.note.trim();
+  if (MOMENT_KINDS[patch.kind]) m.kind = patch.kind;
+  m.changed = Date.now();
+  save();
+}
+
+/** Find any saved item by id: { type, date, item } or null. */
+export function findItem(id) {
+  for (const day of Object.values(state.days)) {
+    for (const type of ['moments', 'work', 'noticed', 'entries', 'pages', 'repents']) {
+      const item = day[type].find((x) => x.id === id);
+      if (item) return { type, date: day.date, item };
+    }
+  }
+  return null;
 }
 
 export function removeMoment(date, id) {
@@ -473,6 +490,7 @@ export function addWork(date, { title, context, verse, theme, id }) {
     verse,
     theme,
     at: new Date().toISOString(),
+    changed: Date.now(),
   };
   ensureDay(date).work.push(event);
   save();
@@ -484,6 +502,17 @@ export function setWorkVerse(date, id, verse) {
   const event = state.days[date]?.work.find((w) => w.id === id);
   if (!event || event.verse === verse) return;
   event.verse = verse;
+  event.changed = Date.now();
+  save();
+}
+
+/** Change a saved work event's title or context (its verse stays). */
+export function updateWork(date, id, { title, context }) {
+  const event = state.days[date]?.work.find((w) => w.id === id);
+  if (!event) return;
+  if (typeof title === 'string' && title.trim()) event.title = title.trim();
+  if (typeof context === 'string') event.context = context.trim();
+  event.changed = Date.now();
   save();
 }
 
@@ -584,6 +613,15 @@ export function tripDays() {
     for (let d = e.start; d <= e.end; d = addDays(d, 1)) out.set(d, e.kind);
   }
   return out;
+}
+
+/** Change a season or event: { name, start, end, kind }. */
+export function updateLifeEvent(id, patch) {
+  state.lifeEvents = cleanEvents({
+    list: state.lifeEvents.list.map((e) => (e.id === id ? { ...e, ...patch } : e)),
+    changed: Date.now(),
+  });
+  save();
 }
 
 export function removeLifeEvent(id) {
@@ -753,10 +791,18 @@ export function setBrought(id, brought) {
 
 /** Note where God showed up. */
 export function addNoticed(date, text) {
-  const note = { id: uid(), text: text.trim(), at: new Date().toISOString() };
+  const note = { id: uid(), text: text.trim(), at: new Date().toISOString(), changed: Date.now() };
   ensureDay(date).noticed.push(note);
   save();
   return note;
+}
+
+export function updateNoticed(date, id, text) {
+  const note = state.days[date]?.noticed.find((n) => n.id === id);
+  if (!note || !text.trim()) return;
+  note.text = text.trim();
+  note.changed = Date.now();
+  save();
 }
 
 export function removeNoticed(date, id) {

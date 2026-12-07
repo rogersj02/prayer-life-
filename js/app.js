@@ -17,6 +17,7 @@ import { seedSampleIfNeeded } from './store.js';
 import { scheduleReminder } from './reminders.js';
 import { startSync } from './sync.js';
 import { dayKey } from './dates.js';
+import { openEditor } from './views/edit.js';
 
 const ROUTES = { pray: morning, carry: today, work, reflect: evening, journal, journey, repair, timeline };
 const main = document.getElementById('main');
@@ -58,6 +59,22 @@ function show() {
   }
   firstRender = false;
 }
+
+/** Redraw the current screen in place (after an edit), keeping the scroll position. */
+function redraw() {
+  const y = window.scrollY;
+  firstRender = true;
+  show();
+  window.scrollTo(0, y);
+}
+
+// Any "Edit" button on a saved item, on any screen, opens the editor for it.
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-edit-item]');
+  if (!btn) return;
+  e.preventDefault();
+  openEditor(btn.dataset.editItem, redraw);
+});
 
 /** If the app was left open overnight, refresh so "today" is really today. */
 function checkNewDay() {

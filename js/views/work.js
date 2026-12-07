@@ -11,7 +11,7 @@ import {
   addNoticed, addWork, listNoticed, listWork, newId, removeNoticed, removeWork, setWorkVerse,
 } from '../store.js';
 import { analyse, nextVerse, pickVerse, themeByKey, verseText } from '../verses.js';
-import { esc, $, flash } from '../dom.js';
+import { esc, $, flash, toast } from '../dom.js';
 
 export const title = 'Work';
 
@@ -98,6 +98,8 @@ export function noticeItem(n, { removable = false, showDay = true } = {}) {
         <time class="muted" datetime="${esc(n.at)}">${esc(when)}</time>
       </div>
       <p class="moment-text">${esc(n.text)}</p>
+      <button type="button" class="link-button edit-link" data-edit-item="${esc(n.id)}"
+        aria-label="Edit note: ${esc(n.text)}">Edit</button>
       ${removable ? `<button type="button" class="icon-button" data-remove-note="${esc(n.id)}"
           aria-label="Remove note: ${esc(n.text)}">×</button>` : ''}
     </li>`;
@@ -121,6 +123,7 @@ function wireNotes(root) {
     error.textContent = '';
     renderNotes(root);
     flash($('#notice-status', root), 'Noted. Thank God for it.');
+    toast('Saved');
   });
   text.addEventListener('input', () => {
     if (text.value.trim()) {
@@ -186,12 +189,14 @@ export function workCard(e, { open = false, editable = false, showDay = true } =
         <figcaption>${esc(e.verse)} <span class="muted">(NIV)</span></figcaption>
       </figure>
       <p class="work-why">${esc(whyNote(e))}</p>
-      ${editable ? `
       <div class="button-row">
+        <button type="button" class="btn btn-quiet" data-edit-item="${esc(e.id)}"
+          aria-label="Edit work event: ${esc(e.title)}">Edit</button>
+      ${editable ? `
         <button type="button" class="btn btn-quiet" data-another="${esc(e.id)}">Show another verse</button>
         <button type="button" class="btn btn-quiet" data-remove-work="${esc(e.id)}"
-                aria-label="Remove work event: ${esc(e.title)}">Remove</button>
-      </div>` : ''}
+                aria-label="Remove work event: ${esc(e.title)}">Remove</button>` : ''}
+      </div>
     </details>`;
 }
 
@@ -219,6 +224,7 @@ function wireForm(root) {
     error.textContent = '';
     renderList(root);
     flash($('#work-status', root), 'Saved. Here’s a verse for it.');
+    toast('Saved');
     const verse = $(`[data-verse-for="${CSS.escape(id)}"]`, root);
     verse?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     verse?.focus({ preventScroll: true });

@@ -13,7 +13,7 @@ import { handoff as repentHandoff } from './repair.js';
 import { renderWhere } from './where.js';
 import { morningVerse } from '../threads.js';
 import { renderWriter } from './writer.js';
-import { esc, $, flash } from '../dom.js';
+import { esc, $, flash, toast } from '../dom.js';
 
 export const title = 'Morning';
 
@@ -197,6 +197,7 @@ function wirePrayerForm(root) {
     error.textContent = '';
     renderPrayers(root);
     flash($('#prayer-status', root), 'Added. You’re not carrying it alone.');
+    toast('Prayer added');
   });
 }
 

@@ -118,6 +118,7 @@ export function pageThumbs(pages) {
           <figcaption>
             <span class="muted small">Handwritten page, ${esc(formatTime(p.at))}</span>
             ${p.text.trim() ? `<span class="journal-entry-text">${esc(p.text.trim())}</span>` : ''}
+            <button type="button" class="link-button edit-link" data-edit-item="${esc(p.id)}">${p.text.trim() ? 'Edit text' : 'Add what it says'}</button>
           </figcaption>
         </figure>`).join('')}
     </div>`;

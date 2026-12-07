@@ -65,3 +65,23 @@ export async function copyText(text, textarea) {
     return false;
   }
 }
+
+/**
+ * A short "Saved ✓" banner above the tab bar, so every save is clearly seen.
+ * Read out by screen readers too.
+ */
+export function toast(message = 'Saved', ms = 2600) {
+  let el = document.getElementById('toast');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'toast';
+    el.className = 'toast';
+    el.setAttribute('role', 'status');
+    el.setAttribute('aria-live', 'polite');
+    document.body.append(el);
+  }
+  el.textContent = `✓ ${message}`;
+  el.classList.add('show');
+  clearTimeout(el._timer);
+  el._timer = setTimeout(() => el.classList.remove('show'), ms);
+}

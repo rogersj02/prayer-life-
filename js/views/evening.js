@@ -7,7 +7,7 @@ import { EVENING_PROMPTS, CLOSING_LINE, MOMENT_KINDS } from '../content.js';
 import { dayKey, formatDay } from '../dates.js';
 import { getDay, listRepents, setReflection } from '../store.js';
 import { handoff as repentHandoff } from './repair.js';
-import { esc, $, debounce, flash } from '../dom.js';
+import { esc, $, debounce, flash, toast } from '../dom.js';
 
 export const title = 'Evening';
 
@@ -38,7 +38,10 @@ export function render(root) {
 
     <section class="card" aria-labelledby="repent-label">
       <h2 class="card-label" id="repent-label">Repentance &amp; repair</h2>
-      <p>Was there a time today I went my own way instead of God’s?</p>
+      <p>Was there a time today I went my own way instead of God’s, and it hurt someone or made things harder?
+        Log it here, then come back when you’ve made it right.</p>
+      <p class="muted small">Already wrote it in your journal or as a moment? Tap Edit on it and choose
+        “Move to Repentance &amp; repair”.</p>
       <div class="button-row">
         <a class="btn btn-quiet" href="#repair" data-repent-open>Log it</a>
         <a class="btn btn-quiet" href="#repair">${openCount ? `${openCount} still open` : 'See all'}</a>
@@ -69,6 +72,7 @@ export function render(root) {
     e.preventDefault();
     root.querySelectorAll('#reflect-form textarea').forEach((t) => setReflection(today, t.name, t.value));
     flash(status, 'Saved ✓', 3000);
+    toast('Evening saved');
   });
   root.querySelectorAll('textarea').forEach(autoGrow);
   $('[data-repent-open]', root).addEventListener('click', () => repentHandoff({ open: true }));

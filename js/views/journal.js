@@ -1,7 +1,9 @@
 /**
  * views/journal.js — Journal
- * Past days, newest first, with search and a filter by person.
- * The "Keep" settings (backup, reminder, names, sample data) sit below.
+ * Three sections, chosen with chips at the top so nothing is buried:
+ * Write (today's entries and page photos), Past days (search and filter), and
+ * Keep (backup, sync, reminder, names). Links to Your year, God showing up and
+ * Repentance & repair sit under the chips.
  */
 
 import { DRIVERS, EVENING_PROMPTS, REPAIR_STATUS } from '../content.js';
@@ -20,6 +22,8 @@ export const title = 'Journal';
 
 // Keep search and filter while the app is open.
 const filters = { query: '', person: '' };
+let section = 'write'; // write | days | keep
+const SECTIONS = [['write', '✎ Write'], ['days', '▤ Past days'], ['keep', '⚙ Keep']];
 
 export function render(root) {
   // Arriving from a word on "Your year": search for it.
@@ -28,6 +32,7 @@ export function render(root) {
     sessionStorage.removeItem('safe-and-seen:search');
     filters.query = wanted;
     filters.person = '';
+    section = 'days';
   }
 
   root.innerHTML = `
@@ -35,13 +40,22 @@ export function render(root) {
       <h1 class="screen-title" tabindex="-1">Journal</h1>
     </header>
 
-    <div id="journal-writer"></div>
+    <div class="chips journal-sections" role="tablist" aria-label="Journal sections">
+      ${SECTIONS.map(([key, label]) => `
+        <button type="button" class="chip-tab" role="tab" id="jt-${key}" aria-controls="jp-${key}"
+          aria-selected="${section === key}" tabindex="${section === key ? 0 : -1}" data-section="${key}">${label}</button>`).join('')}
+    </div>
+    <nav class="journal-links" aria-label="More in your journal">
+      <a href="#journey">Your year</a>
+      <a href="#timeline">✦ God showing up</a>
+      <a href="#repair">Repentance &amp; repair</a>
+    </nav>
 
-    <a class="card link-card" href="#journey">
-      <span class="link-card-title">Your year</span>
-      <span class="muted small">Threads, answered prayers, and where God showed up, month by month →</span>
-    </a>
+    <div role="tabpanel" id="jp-write" aria-labelledby="jt-write"${section === 'write' ? '' : ' hidden'}>
+      <div id="journal-writer"></div>
+    </div>
 
+    <div role="tabpanel" id="jp-days" aria-labelledby="jt-days"${section === 'days' ? '' : ' hidden'}>
     <div class="journal-tools" role="search">
       <div class="field">
         <label for="journal-search">Search</label>
@@ -55,9 +69,32 @@ export function render(root) {
     </div>
     <p class="muted result-count" id="journal-count" role="status"></p>
     <div id="journal-days"></div>
+    </div>
 
-    <div id="settings"></div>
+    <div role="tabpanel" id="jp-keep" aria-labelledby="jt-keep"${section === 'keep' ? '' : ' hidden'}>
+      <div id="settings"></div>
+    </div>
   `;
+
+  // Chips switch sections (arrow keys move between them, as tabs do).
+  const tabs = [...root.querySelectorAll('[data-section]')];
+  const pick = (tab, focus = false) => {
+    section = tab.dataset.section;
+    for (const t of tabs) {
+      const on = t === tab;
+      t.setAttribute('aria-selected', String(on));
+      t.tabIndex = on ? 0 : -1;
+      $(`#jp-${t.dataset.section}`, root).hidden = !on;
+    }
+    if (focus) tab.focus();
+  };
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => pick(t));
+    t.addEventListener('keydown', (e) => {
+      const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      if (step) { e.preventDefault(); pick(tabs[(i + step + tabs.length) % tabs.length], true); }
+    });
+  });
 
   const search = $('#journal-search', root);
   const person = $('#journal-person', root);
@@ -157,6 +194,8 @@ function dayCard(day) {
         <div class="journal-entry">
           <p class="muted small"><time datetime="${esc(e.at)}">${esc(formatTime(e.at))}</time></p>
           <p class="journal-entry-text">${esc(e.text.trim())}</p>
+          <button type="button" class="link-button edit-link" data-edit-item="${esc(e.id)}"
+            aria-label="Edit or move this journal entry">Edit</button>
         </div>`).join('')}
       ${day.moments.length ? `<ul class="moment-list">${day.moments.map((m) => momentItem(m)).join('')}</ul>` : ''}
       ${day.noticed.length ? `
@@ -172,7 +211,8 @@ function dayCard(day) {
             </div>
             <p class="moment-text">${esc(r.text)}</p>
             ${r.repair?.text && r.status !== 'open' ? `<p class="moment-note">Made right: ${esc(r.repair.text)}</p>` : ''}
-            <p class="small"><a href="#repair" data-repent-focus="${esc(r.id)}">${r.status === 'open' ? 'Make it right →' : 'Open →'}</a></p>
+            <p class="small"><a href="#repair" data-repent-focus="${esc(r.id)}">${r.status === 'open' ? 'Make it right →' : 'Open →'}</a>
+              · <button type="button" class="link-button" data-edit-item="${esc(r.id)}">Edit</button></p>
           </li>`).join('')}</ul>` : ''}
       ${reflections.length ? `
         <dl class="reflections">

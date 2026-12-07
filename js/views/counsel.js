@@ -9,7 +9,7 @@ import { addDays, dayKey, relativeDay, formatDay } from '../dates.js';
 import { getCounsel, listPrayers, realDays, setBrought, updateCounsel } from '../store.js';
 import { collectEntries, kindLabel } from '../threads.js';
 import { counselSignals, counselText } from '../counsel.js';
-import { esc, $, copyText, flash } from '../dom.js';
+import { esc, $, copyText, flash, toast } from '../dom.js';
 
 const WINDOW = 30; // days to look back
 
@@ -65,6 +65,7 @@ export function renderCounsel(box) {
     updateCounsel({ link, words: list('#counsel-words'), fruitWords: list('#counsel-fruit') });
     renderCounsel(box);
     flash($('#counsel-status', box), 'Saved.');
+    toast('Saved');
     ($('#counsel-open', box) || $('#counsel-label', box))?.focus();
   });
 
