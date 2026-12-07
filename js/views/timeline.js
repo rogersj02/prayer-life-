@@ -16,7 +16,7 @@ import { esc, $, flash, toast } from '../dom.js';
 import { openEventEditor } from './edit.js';
 
 export const title = 'God showing up';
-export const tab = 'journal';
+export const tab = 'journey'; // part of Your year
 
 const MONTHS = Array.from({ length: 12 }, (_, i) =>
   new Date(2000, i, 1).toLocaleDateString(undefined, { month: 'short' }));

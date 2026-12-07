@@ -350,6 +350,16 @@ export function collectEntries(days, prayers, start, end) {
   return out.sort((a, b) => String(a.at).localeCompare(String(b.at)));
 }
 
+/** The one or two themes a single piece of writing touches, as labels (most words matched first). */
+export function topicsOf(text, max = 2) {
+  return THREADS
+    .map((t) => ({ label: t.label, n: findWords(t.words, text).length }))
+    .filter((t) => t.n)
+    .sort((a, b) => b.n - a.n)
+    .slice(0, max)
+    .map((t) => t.label);
+}
+
 /**
  * Themes that come up in at least `min` entries, most frequent first.
  * Each: { ...thread, entries: [{...entry, words}], words: [most used words], first, last }.

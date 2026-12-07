@@ -2,8 +2,10 @@
  * views/journal.js — Journal
  * Three sections, chosen with chips at the top so nothing is buried:
  * Write (today's entries and page photos), Past days (search and filter), and
- * Keep (backup, sync, reminder, names). Links to Your year, God showing up and
- * Repentance & repair sit under the chips.
+ * Keep (backup, sync, reminder, names). Links to God showing up and
+ * Repentance & repair sit under the chips. Your year has its own tab.
+ * Past days are folded: each shows its date and the headings of what's in it;
+ * tap a day to open it, and tap an entry to read it.
  */
 
 import { DRIVERS, EVENING_PROMPTS, REPAIR_STATUS } from '../content.js';
@@ -16,13 +18,15 @@ import { hydrate, pageThumbs, wireViewer } from './pages.js';
 import { renderSettings } from './settings.js';
 import { renderWriter } from './writer.js';
 import { handoff as repentHandoff } from './repair.js';
-import { formatTime } from '../dates.js';
+import { entryFold, entryHeading } from './entry.js';
+import { dayKey } from '../dates.js';
 
 export const title = 'Journal';
 
 // Keep search and filter while the app is open.
 const filters = { query: '', person: '' };
 let section = 'write'; // write | days | keep
+const opened = new Set(); // days you unfolded while the app is open
 const SECTIONS = [['write', '✎ Write'], ['days', '▤ Past days'], ['keep', '⚙ Keep']];
 
 export function render(root) {
@@ -46,7 +50,6 @@ export function render(root) {
           aria-selected="${section === key}" tabindex="${section === key ? 0 : -1}" data-section="${key}">${label}</button>`).join('')}
     </div>
     <nav class="journal-links" aria-label="More in your journal">
-      <a href="#journey">Your year</a>
       <a href="#timeline">✦ God showing up</a>
       <a href="#repair">Repentance &amp; repair</a>
     </nav>
@@ -67,7 +70,10 @@ export function render(root) {
         <select id="journal-person"></select>
       </div>
     </div>
-    <p class="muted result-count" id="journal-count" role="status"></p>
+    <div class="journal-count-row">
+      <p class="muted result-count" id="journal-count" role="status"></p>
+      <button type="button" class="link-button" id="journal-toggle">Open all days</button>
+    </div>
     <div id="journal-days"></div>
     </div>
 
@@ -118,6 +124,19 @@ export function render(root) {
     const a = e.target.closest('[data-repent-focus]');
     if (a) repentHandoff({ focus: a.dataset.repentFocus });
   });
+  // Remember which days are open, so an edit or delete doesn't fold them again.
+  $('#journal-days', root).addEventListener('toggle', (e) => {
+    const d = e.target.closest?.('details.day-fold');
+    if (!d || e.target !== d) return;
+    if (d.open) opened.add(d.dataset.date); else opened.delete(d.dataset.date);
+  }, true);
+  const toggleAll = $('#journal-toggle', root);
+  toggleAll.addEventListener('click', () => {
+    const folds = [...root.querySelectorAll('details.day-fold')];
+    const open = folds.some((d) => !d.open);
+    folds.forEach((d) => { d.open = open; });
+    toggleAll.textContent = open ? 'Fold all days' : 'Open all days';
+  });
   renderDays(root);
   renderWriter($('#journal-writer', root), { heading: 'Write', onChange: () => renderDays(root) });
   // Settings can change the journal (import, clearing samples): re-render it all.
@@ -152,6 +171,7 @@ function renderDays(root) {
     box.innerHTML = `<p class="empty card">Nothing matches. Try another word or person.</p>`;
     return;
   }
+  searching = Boolean(q || filters.person);
   box.innerHTML = shown.map(dayCard).join('');
   hydrate(box);
 }
@@ -165,7 +185,7 @@ function searchText(day) {
     ...day.moments.flatMap((m) => [m.who, m.text, m.note]),
     ...day.work.flatMap((w) => [w.title, w.context, w.verse, 'work']),
     ...day.noticed.flatMap((n) => [n.text, 'god showed up']),
-    ...day.entries.map((e) => e.text),
+    ...day.entries.flatMap((e) => [e.title, e.text]),
     ...day.pages.map((p) => `${p.text} handwritten page photo`),
     ...day.repents.flatMap((r) => [r.who, r.text, r.led, r.prayer, r.repair?.text, r.repair?.grace, r.repair?.next,
       'repentance repair', REPAIR_STATUS[r.status], ...r.drivers.map((d) => DRIVERS[d])]),
@@ -175,28 +195,46 @@ function searchText(day) {
 }
 
 let trips = new Map();
+let searching = false;
+
+/** A short list of what's in a day, for its folded heading. */
+function dayIndex(day, entries, reflections) {
+  const n = (count, one, many = `${one}s`) => (count ? `${count} ${count === 1 ? one : many}` : '');
+  const rest = [
+    n(day.pages.length, 'page photo'),
+    n(day.moments.length, 'moment'),
+    n(day.noticed.length, 'God showed up', 'God showed up'),
+    n(day.work.length, 'work event'),
+    n(day.repents.length, 'repair'),
+    reflections.length ? 'Evening' : '',
+  ].filter(Boolean).join(' · ');
+  return `
+    ${entries.length ? `<ul class="day-index">${entries.map((e) => `<li>${esc(entryHeading(e))}</li>`).join('')}</ul>` : ''}
+    ${rest ? `<span class="day-rest muted small">${esc(rest)}</span>` : ''}`;
+}
 
 function dayCard(day) {
   const reflections = EVENING_PROMPTS.filter((p) => day.reflection[p.key].trim());
+  const entries = day.entries.filter((e) => e.text.trim());
+  const open = searching || opened.has(day.date) || day.date === dayKey();
+  const q = filters.query.trim().toLowerCase();
   return `
-    <article class="card day" aria-labelledby="day-${day.date}">
-      <header class="day-head">
-        <h2 id="day-${day.date}" class="day-title">${esc(relativeDay(day.date))}</h2>
-        ${relativeDay(day.date) !== formatDay(day.date) ? `<p class="muted">${esc(formatDay(day.date))}</p>` : ''}
-        <p class="day-badges">
+    <details class="card day day-fold" data-date="${day.date}"${open ? ' open' : ''}>
+      <summary class="day-head">
+        <span class="day-line">
+          <span class="day-title" id="day-${day.date}">${esc(relativeDay(day.date))}</span>
+          ${relativeDay(day.date) !== formatDay(day.date) ? `<span class="muted small">${esc(formatDay(day.date))}</span>` : ''}
           ${day.prayed ? '<span class="tag tag-prayed">Prayed</span>' : ''}
           ${day.sample ? '<span class="tag tag-sample">Sample</span>' : ''}
           ${trips.has(day.date) ? `<span class="tag tag-trip">✈ ${trips.get(day.date) === 'work' ? 'Work trip' : 'Personal trip'}</span>` : ''}
-        </p>
-      </header>
+        </span>
+        ${dayIndex(day, entries, reflections)}
+      </summary>
+      <div class="day-body">
       ${pageThumbs(day.pages)}
-      ${day.entries.filter((e) => e.text.trim()).map((e) => `
-        <div class="journal-entry">
-          <p class="muted small"><time datetime="${esc(e.at)}">${esc(formatTime(e.at))}</time></p>
-          <p class="journal-entry-text">${esc(e.text.trim())}</p>
-          <button type="button" class="link-button edit-link" data-edit-item="${esc(e.id)}"
-            aria-label="Edit or move this journal entry">Edit</button>
-        </div>`).join('')}
+      ${entries.map((e) => entryFold(e, day.date, {
+        open: Boolean(q) && `${e.title || ''} ${e.text}`.toLowerCase().includes(q),
+      })).join('')}
       ${day.moments.length ? `<ul class="moment-list">${day.moments.map((m) => momentItem(m)).join('')}</ul>` : ''}
       ${day.noticed.length ? `
         <ul class="moment-list notice-list">${day.noticed.map((n) => noticeItem(n, { showDay: false })).join('')}</ul>` : ''}
@@ -218,5 +256,6 @@ function dayCard(day) {
         <dl class="reflections">
           ${reflections.map((p) => `<dt>${esc(p.label)}</dt><dd>${esc(day.reflection[p.key])}</dd>`).join('')}
         </dl>` : ''}
-    </article>`;
+      </div>
+    </details>`;
 }

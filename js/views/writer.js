@@ -6,9 +6,9 @@
  */
 
 import { addEntry, getDay, updateEntry } from '../store.js';
-import { dayKey, formatTime, pickForDay } from '../dates.js';
+import { dayKey, pickForDay } from '../dates.js';
 import { esc, $, flash, toast } from '../dom.js';
-import { openEditor } from './edit.js';
+import { entryFold } from './entry.js';
 import { renderPagesEditor } from './pages.js';
 
 const PROMPTS = [
@@ -39,15 +39,13 @@ export function renderWriter(box, { heading = 'Journal', onChange = () => {} } =
   box.innerHTML = `
     <section class="card writer" aria-labelledby="${prefix}-h">
       <h2 class="card-label" id="${prefix}-h">${esc(heading)}</h2>
-      ${entries.length ? `<ul class="writer-saved" aria-label="Saved today">
-        ${entries.map((e) => `
-          <li class="writer-card">
-            <p class="muted small">Saved · started ${esc(formatTime(e.at))}</p>
-            <p class="journal-entry-text">${esc(e.text.trim())}</p>
-            <button type="button" class="btn btn-quiet btn-small" data-edit-entry="${esc(e.id)}"
-              aria-label="Edit or move the entry from ${esc(formatTime(e.at))}">Edit</button>
-          </li>`).join('')}
-      </ul>` : ''}
+      ${entries.length ? `<div class="writer-saved" role="group" aria-label="Saved today">
+        ${entries.map((e) => entryFold(e, today, { label: 'Saved' })).join('')}
+      </div>` : ''}
+      <div class="field writer-title">
+        <label for="${prefix}-title">Title <span class="muted">(optional, so you can find it later)</span></label>
+        <input id="${prefix}-title" type="text" maxlength="120" autocomplete="off" placeholder="A few words: what’s it about?">
+      </div>
       <div class="field writer-new">
         <label for="${prefix}-new">${entries.length ? 'Write another entry' : 'Write freely, whenever you like'}</label>
         <textarea id="${prefix}-new" rows="6" placeholder="${esc(prompt)}"></textarea>
@@ -61,6 +59,7 @@ export function renderWriter(box, { heading = 'Journal', onChange = () => {} } =
     </section>`;
 
   const area = $(`#${prefix}-new`, box);
+  const titleInput = $(`#${prefix}-title`, box);
   const status = $('[data-writer-status]', box);
   let id = null;
   let timer = null;
@@ -68,11 +67,12 @@ export function renderWriter(box, { heading = 'Journal', onChange = () => {} } =
   const saveNow = () => {
     clearTimeout(timer);
     const text = area.value;
+    const title = titleInput.value.trim();
     if (!id) {
       if (!text.trim()) return false;
-      id = addEntry(today, text).id;
+      id = addEntry(today, text, title).id;
     } else {
-      updateEntry(today, id, text);
+      updateEntry(today, id, text, title);
     }
     flash(status, 'Saving as you type…', 1200);
     onChange();
@@ -85,6 +85,12 @@ export function renderWriter(box, { heading = 'Journal', onChange = () => {} } =
     timer = setTimeout(saveNow, 600);
   });
   area.addEventListener('blur', () => { if (timer) saveNow(); });
+  titleInput.addEventListener('input', () => {
+    if (!id) return; // the title waits for some writing
+    clearTimeout(timer);
+    timer = setTimeout(saveNow, 600);
+  });
+  titleInput.addEventListener('blur', () => { if (timer) saveNow(); });
 
   // Save: file this entry as a card and give a fresh box.
   $('[data-save-entries]', box).addEventListener('click', () => {
@@ -98,12 +104,6 @@ export function renderWriter(box, { heading = 'Journal', onChange = () => {} } =
     toast('Journal entry saved');
     $('textarea', box)?.focus();
   });
-
-  box.querySelectorAll('[data-edit-entry]').forEach((btn) =>
-    btn.addEventListener('click', () => openEditor(btn.dataset.editEntry, () => {
-      renderWriter(box, { heading, onChange });
-      onChange();
-    })));
 
   autoGrow(area);
   renderPagesEditor($('.writer-pages', box), today, onChange);

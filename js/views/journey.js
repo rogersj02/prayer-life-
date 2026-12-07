@@ -15,7 +15,7 @@ import { esc, $ } from '../dom.js';
 import { renderCounsel } from './counsel.js';
 
 export const title = 'Your year';
-export const tab = 'journal'; // which tab to highlight
+export const tab = 'journey'; // which tab to highlight
 
 const YEAR = 365;
 
@@ -44,7 +44,6 @@ export function render(root) {
 
   root.innerHTML = `
     <header class="screen-head">
-      <p class="eyebrow"><a href="#journal">← Journal</a></p>
       <h1 class="screen-title" tabindex="-1">Your year</h1>
       <p class="lede">A year of noticing how God shows up, answers prayer, and keeps returning to the same places.</p>
     </header>

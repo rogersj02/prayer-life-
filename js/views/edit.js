@@ -15,6 +15,7 @@ import {
 } from '../store.js';
 import { esc, toast } from '../dom.js';
 import { handoff as repentHandoff } from './repair.js';
+import { entryHeading } from './entry.js';
 
 const TITLES = {
   moments: 'Edit moment', noticed: 'Edit note', work: 'Edit work event', entries: 'Edit journal entry',
@@ -45,7 +46,7 @@ export function openEditor(id, onDone = () => {}) {
         if (!v('title').trim()) return 'Say what’s happening.';
         updateWork(date, id, { title: v('title'), context: v('context') });
       } else if (type === 'entries') {
-        updateEntry(date, id, v('text'));
+        updateEntry(date, id, v('text'), v('title').trim());
       } else if (type === 'pages') {
         setPageText(date, id, v('text'));
       } else if (type === 'repents') {
@@ -150,7 +151,14 @@ function fields(type, item) {
       ${area('led', 'What did it lead to?', item.led, 3, '(optional)')}
       ${area('prayer', 'A word to God', item.prayer, 2, '(optional)')}`;
   }
-  const label = { noticed: 'Where did God show up?', entries: 'Entry', pages: 'What the page says' }[type];
+  if (type === 'entries') {
+    return `
+      <div class="field"><label for="ed-title">Title <span class="muted">(optional, shows when it’s folded)</span></label>
+        <input id="ed-title" name="title" type="text" maxlength="120" value="${esc(item.title || '')}"
+          placeholder="${esc(entryHeading({ ...item, title: '' }))}"></div>
+      ${area('text', 'Entry', item.text, 8)}`;
+  }
+  const label = { noticed: 'Where did God show up?', pages: 'What the page says' }[type];
   return area('text', label, item.text, type === 'entries' ? 8 : 4);
 }
 

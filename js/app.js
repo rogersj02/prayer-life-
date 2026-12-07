@@ -18,6 +18,8 @@ import { scheduleReminder } from './reminders.js';
 import { startSync } from './sync.js';
 import { dayKey } from './dates.js';
 import { openEditor } from './views/edit.js';
+import { removeEntry } from './store.js';
+import { toast } from './dom.js';
 
 const ROUTES = { pray: morning, carry: today, work, reflect: evening, journal, journey, repair, timeline };
 const main = document.getElementById('main');
@@ -74,6 +76,28 @@ document.addEventListener('click', (e) => {
   if (!btn) return;
   e.preventDefault();
   openEditor(btn.dataset.editItem, redraw);
+});
+
+// Delete beside a journal entry: tap once to arm, again to delete.
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-delete-entry]');
+  if (!btn) return;
+  e.preventDefault();
+  if (!btn.dataset.armed) {
+    btn.dataset.armed = '1';
+    btn.textContent = 'Tap again to delete';
+    btn.classList.add('armed');
+    setTimeout(() => {
+      if (!document.contains(btn)) return;
+      delete btn.dataset.armed;
+      btn.textContent = 'Delete';
+      btn.classList.remove('armed');
+    }, 4000);
+    return;
+  }
+  removeEntry(btn.dataset.date, btn.dataset.deleteEntry);
+  toast('Entry deleted');
+  redraw();
 });
 
 /** If the app was left open overnight, refresh so "today" is really today. */

@@ -13,7 +13,7 @@
  *       moments: [{ id, who, text, note, kind (see MOMENT_KINDS), at }],
  *       work: [{ id, title, context, verse, theme, at }],  // work events and their verse
  *       noticed: [{ id, text, at }],    // "where God showed up" notes
- *       entries: [{ id, text, at, changed }],  // free journal writing
+ *       entries: [{ id, title, text, at, changed }],  // free journal writing (title optional)
  *       pages: [{ id, text, at, changed }],    // photos of handwritten pages (images live in photos.js)
  *       repents: [{ id, at, who, text, drivers: [], led, prayer, status: open|repaired|god,
  *                   repair: { actions: [], text, grace, next, at } | null, changed }],  // Repentance & repair
@@ -143,6 +143,7 @@ function cleanDay(date, raw = {}) {
         .filter((e) => e && typeof e.text === 'string')
         .map((e) => ({
           id: String(e.id || uid()),
+          title: typeof e.title === 'string' ? e.title.slice(0, 120) : '',
           text: e.text,
           at: e.at || new Date(`${date}T12:00:00`).toISOString(),
           changed: Number(e.changed) || 0,
@@ -659,17 +660,20 @@ export function setJourneyStart(date) {
 /* ---------- journal writing ---------- */
 
 /** Start a journal entry. Returns it (keep its id to update it as you write). */
-export function addEntry(date, text) {
-  const entry = { id: uid(), text, at: new Date().toISOString(), changed: Date.now() };
+export function addEntry(date, text, title = '') {
+  const entry = { id: uid(), title: title.slice(0, 120), text, at: new Date().toISOString(), changed: Date.now() };
   ensureDay(date).entries.push(entry);
   save();
   return entry;
 }
 
-export function updateEntry(date, id, text) {
+export function updateEntry(date, id, text, title) {
   const entry = state.days[date]?.entries.find((e) => e.id === id);
-  if (!entry || entry.text === text) return;
+  if (!entry) return;
+  const nextTitle = title === undefined ? entry.title : title.slice(0, 120);
+  if (entry.text === text && entry.title === nextTitle) return;
   entry.text = text;
+  entry.title = nextTitle;
   entry.changed = Date.now();
   save();
 }

@@ -519,7 +519,7 @@ fieldset { border: 0; padding: 0; margin: 0 0 1.1rem; min-width: 0; }
   inset: auto 0 0 0;
   z-index: 10;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   padding: 0.25rem max(0.25rem, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(0.25rem, env(safe-area-inset-left));
   background: color-mix(in srgb, var(--paper) 82%, transparent);
   -webkit-backdrop-filter: blur(16px);
@@ -738,3 +738,38 @@ dialog.photo-viewer .viewer-close { position: fixed; top: calc(env(safe-area-ins
 .when-to summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
 .when-to p { margin: .5rem 0; }
 .ev-actions { display: inline-flex; gap: .75rem; }
+
+/* ---------- folded days and entries ---------- */
+.day-fold > summary { list-style: none; cursor: pointer; display: block; margin: 0; position: relative; padding-right: 1.75rem; }
+.day-fold > summary::-webkit-details-marker, .entry-fold > summary::-webkit-details-marker { display: none; }
+.day-fold > summary::after, .entry-fold > summary::after {
+  content: ''; position: absolute; right: .25rem; top: .55rem; width: .55rem; height: .55rem;
+  border-right: 2px solid var(--ink-soft); border-bottom: 2px solid var(--ink-soft); transform: rotate(45deg); transition: transform .15s;
+}
+.day-fold[open] > summary::after, .entry-fold[open] > summary::after { transform: rotate(-135deg); top: .8rem; }
+.day-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .6rem; }
+.day-fold { min-width: 0; max-width: 100%; }
+.day-index { margin: .45rem 0 0; padding: 0; list-style: none; font-size: .95rem; min-width: 0; }
+.day-index li { margin: .15rem 0; padding-left: 1.1rem; position: relative; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.day-index li::before { content: '✎'; position: absolute; left: 0; color: var(--ink-soft); font-size: .8em; top: .15em; }
+.day-rest { display: block; margin-top: .3rem; }
+.day-fold[open] > summary { margin-bottom: .75rem; }
+.day-fold[open] .day-index { display: none; }
+.day-fold:focus-within > summary:focus-visible { outline: 3px solid var(--peach-ink); outline-offset: 4px; border-radius: 8px; }
+.entry-fold { background: color-mix(in srgb, var(--sky) 45%, transparent); border-radius: 12px; margin: 0 0 .6rem; }
+.entry-fold > summary { list-style: none; cursor: pointer; padding: .7rem 2rem .7rem .85rem; position: relative; display: block; min-height: 44px; }
+.entry-fold > summary::after { right: .9rem; top: 1.05rem; }
+.entry-fold[open] > summary::after { top: 1.3rem; }
+.entry-head { display: block; font-weight: 600; }
+.entry-sub { display: block; margin-top: .1rem; }
+.entry-body { padding: 0 .85rem .8rem; }
+.entry-body .journal-entry-text { margin: 0 0 .6rem !important; }
+.entry-actions { display: flex; gap: .6rem; flex-wrap: wrap; }
+.btn-delete { color: var(--danger, #9b2c1f); }
+.btn-delete.armed { background: #9b2c1f; border-color: #9b2c1f; color: #fff; }
+.writer-saved { display: block; }
+.writer-title input { width: 100%; }
+.journal-count-row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: .5rem; }
+.journal-count-row .result-count { margin: 0; }
+.tabbar a { font-size: 0.7rem; letter-spacing: 0; }
