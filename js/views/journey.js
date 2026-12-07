@@ -18,6 +18,9 @@ export const title = 'Your year';
 export const tab = 'journey'; // which tab to highlight
 
 const YEAR = 365;
+let openTile = ''; // the tally tile that's open, kept while the app is open
+let showAll = false;
+const EDITABLE = new Set(['moment', 'noticed', 'work', 'entry', 'page', 'repent']);
 
 export function render(root) {
   const today = dayKey();
@@ -36,12 +39,28 @@ export function render(root) {
   const words = recurringWords(entries);
 
   const inYear = (iso) => { const k = dayKey(new Date(iso)); return k >= start && k <= upTo; };
-  const noticedCount = entries.filter((e) => e.kind === 'noticed').length;
-  const prayedForCount = entries.filter((e) => e.showedUp === 'prayedfor').length;
   const answeredInYear = answered.filter((p) => inYear(p.answeredAt));
-  const workCount = entries.filter((e) => e.kind === 'work').length;
-  const prayedCount = days.filter((d) => d.prayed && d.date >= start && d.date <= upTo).length;
   const pct = Math.round((Math.min(dayNo, YEAR) / YEAR) * 100);
+
+  // What's behind each number on the tally, newest first.
+  const newest = (list) => [...list].sort((a, b) => String(b.at || b.date).localeCompare(String(a.at || a.date)));
+  const prayedDays = days.filter((d) => d.prayed && d.date >= start && d.date <= upTo);
+  const tiles = {
+    noticed: { label: 'Times God showed up', empty: 'Note where God showed up on the Work screen.',
+      items: newest(entries.filter((e) => e.kind === 'noticed')) },
+    prayedfor: { label: 'Times someone prayed for me', empty: 'On Today, note a moment and choose “🙏 They prayed for me”.',
+      items: newest(entries.filter((e) => e.showedUp === 'prayedfor')) },
+    answered: { label: 'Prayers answered', empty: 'Mark a prayer answered on the Morning screen.',
+      items: newest(answeredInYear.map((p) => ({ date: dayKey(new Date(p.answeredAt)), at: p.answeredAt, kind: 'answered', text: p.text, note: p.answer }))) },
+    open: { label: 'Still praying for', empty: 'Add what you’re praying for on the Morning screen.',
+      items: newest(open.map((p) => ({ date: dayKey(new Date(p.at)), at: p.at, kind: 'prayer', text: p.text }))) },
+    prayed: { label: 'Mornings prayed', empty: 'Pray the Yielding Prayer on the Morning screen.',
+      items: newest(prayedDays.map((d) => ({ date: d.date, kind: 'prayed', text: 'Prayed the Yielding Prayer' }))) },
+    work: { label: 'Work events', empty: 'Open a work event on the Work screen.',
+      items: newest(entries.filter((e) => e.kind === 'work')) },
+    written: { label: 'Things written', empty: 'Everything you write gathers here.', items: newest(entries) },
+  };
+  if (openTile && !tiles[openTile]) openTile = '';
 
   root.innerHTML = `
     <header class="screen-head">
@@ -72,15 +91,14 @@ export function render(root) {
 
     <section aria-labelledby="tally-label">
       <h2 class="section-label" id="tally-label">So far this year</h2>
-      <dl class="tally">
-        <div><dt>Times God showed up</dt><dd>${noticedCount}</dd></div>
-        <div><dt>Times someone prayed for me</dt><dd>${prayedForCount}</dd></div>
-        <div><dt>Prayers answered</dt><dd>${answeredInYear.length}</dd></div>
-        <div><dt>Still praying for</dt><dd>${open.length}</dd></div>
-        <div><dt>Mornings prayed</dt><dd>${prayedCount}</dd></div>
-        <div><dt>Work events</dt><dd>${workCount}</dd></div>
-        <div><dt>Things written</dt><dd>${entries.length}</dd></div>
-      </dl>
+      <p class="muted small tally-hint">Tap a number to see what’s behind it.</p>
+      <ul class="tally tally-tiles">
+        ${Object.entries(tiles).map(([key, t]) => `
+          <li><button type="button" class="tile" data-tile="${key}" aria-expanded="${openTile === key}"
+            aria-controls="tally-detail"><span class="tile-label">${esc(t.label)}</span>
+            <span class="tile-num">${t.items.length}</span></button></li>`).join('')}
+      </ul>
+      <div id="tally-detail" class="card tally-detail" role="region" aria-live="polite"${openTile ? '' : ' hidden'}></div>
     </section>
 
     <section aria-labelledby="threads-label">
@@ -136,6 +154,47 @@ export function render(root) {
   `;
 
   renderCounsel($('#counsel', root));
+
+  // Tally tiles: tap one to see the things behind the number; tap again to close.
+  const detail = $('#tally-detail', root);
+  const showTile = () => {
+    root.querySelectorAll('[data-tile]').forEach((b) => b.setAttribute('aria-expanded', String(b.dataset.tile === openTile)));
+    detail.hidden = !openTile;
+    if (!openTile) { detail.innerHTML = ''; return; }
+    const t = tiles[openTile];
+    const shown = showAll ? t.items : t.items.slice(0, 10);
+    detail.innerHTML = `
+      <div class="tally-detail-head">
+        <h3 class="card-label" id="tally-detail-h" tabindex="-1">${esc(t.label)} · ${t.items.length}</h3>
+        <button type="button" class="link-button" data-tile-close>Close</button>
+      </div>
+      ${t.items.length ? `<ul class="tile-list">${shown.map((e) => `
+        <li>
+          <p class="muted small">${esc(relativeDay(e.date))}${
+            openTile === 'written' && kindLabel(e.kind) ? ` · ${esc(kindLabel(e.kind))}` : ''}${e.who ? ` · ${esc(e.who)}` : ''}</p>
+          <p class="tile-text">${esc(e.kind === 'reflection' && e.prompt ? `${e.prompt} ${e.text}` : e.text)}</p>
+          ${e.note ? `<p class="moment-note">${esc(e.note)}</p>` : ''}
+          ${EDITABLE.has(e.kind) && e.id ? `<button type="button" class="link-button edit-link" data-edit-item="${esc(e.id)}">Edit</button>` : ''}
+        </li>`).join('')}</ul>
+        ${t.items.length > shown.length ? `<p><button type="button" class="btn btn-quiet btn-small" data-tile-all>Show all ${t.items.length}</button></p>` : ''}`
+        : `<p class="muted">Nothing yet. ${esc(t.empty)}</p>`}`;
+    $('[data-tile-close]', detail).addEventListener('click', () => {
+      const was = openTile;
+      openTile = '';
+      showTile();
+      root.querySelector(`[data-tile="${was}"]`)?.focus();
+    });
+    $('[data-tile-all]', detail)?.addEventListener('click', () => { showAll = true; showTile(); });
+  };
+  root.querySelectorAll('[data-tile]').forEach((b) => b.addEventListener('click', () => {
+    openTile = openTile === b.dataset.tile ? '' : b.dataset.tile;
+    showAll = false;
+    showTile();
+    if (openTile) {
+      detail.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    }
+  }));
+  showTile();
 
   $('#save-start', root).addEventListener('click', () => {
     const value = $('#journey-start', root).value;

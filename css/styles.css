@@ -782,3 +782,22 @@ dialog.photo-viewer .viewer-close { position: fixed; top: calc(env(safe-area-ins
 .pages-draft-note { margin: 0 0 .6rem; font-size: .92rem; }
 .entry-body .page-list { margin: 0 0 .6rem; }
 .moment.moment-grace { border-left-color: #d9b45a; }
+
+/* ---------- Your year: tally tiles open what's behind them ---------- */
+.tally-hint { margin: -.25rem 0 .5rem; }
+.tally-tiles { list-style: none; padding: 0; }
+.tally-tiles li { background: none; border: 0; padding: 0; }
+.tile { width: 100%; height: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer;
+  background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: .7rem .6rem;
+  display: flex; flex-direction: column; justify-content: space-between; gap: .2rem; min-height: 44px; }
+.tile:hover { border-color: var(--ink-soft); }
+.tile[aria-expanded="true"] { border: 2px solid var(--peach-ink); background: color-mix(in srgb, var(--peach) 18%, var(--card)); }
+.tile:focus-visible { outline: 3px solid var(--peach-ink); outline-offset: 2px; }
+.tile-label { font-size: .8rem; color: var(--ink-soft); line-height: 1.25; }
+.tile-num { font-family: var(--serif); font-size: 1.6rem; }
+.tally-detail { margin-top: .75rem; }
+.tally-detail-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+.tile-list { list-style: none; padding: 0; margin: .5rem 0 0; }
+.tile-list li { padding: .6rem 0; border-top: 1px solid var(--line); }
+.tile-list p { margin: 0; }
+.tile-text { white-space: pre-wrap; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
