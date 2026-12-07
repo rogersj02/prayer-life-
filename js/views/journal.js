@@ -6,7 +6,7 @@
 
 import { DRIVERS, EVENING_PROMPTS, REPAIR_STATUS } from '../content.js';
 import { formatDay, relativeDay } from '../dates.js';
-import { listDays, peopleInJournal } from '../store.js';
+import { listDays, peopleInJournal, tripDays } from '../store.js';
 import { esc, $ } from '../dom.js';
 import { momentItem } from './today.js';
 import { noticeItem, workCard } from './work.js';
@@ -92,6 +92,7 @@ function renderDays(root) {
   const all = listDays();
   const q = filters.query.trim().toLowerCase();
 
+  trips = tripDays(); // before searching, so "trip" finds days away
   const shown = all
     .map((day) => {
       // With a person filter, show only that person's moments on each day (work events and notes are left out).
@@ -132,8 +133,11 @@ function searchText(day) {
     ...day.repents.flatMap((r) => [r.who, r.text, r.led, r.prayer, r.repair?.text, r.repair?.grace, r.repair?.next,
       'repentance repair', REPAIR_STATUS[r.status], ...r.drivers.map((d) => DRIVERS[d])]),
     ...Object.values(day.reflection),
+    trips.has(day.date) ? `${trips.get(day.date)} trip travel away` : '',
   ].join(' \n ').toLowerCase();
 }
+
+let trips = new Map();
 
 function dayCard(day) {
   const reflections = EVENING_PROMPTS.filter((p) => day.reflection[p.key].trim());
@@ -145,6 +149,7 @@ function dayCard(day) {
         <p class="day-badges">
           ${day.prayed ? '<span class="tag tag-prayed">Prayed</span>' : ''}
           ${day.sample ? '<span class="tag tag-sample">Sample</span>' : ''}
+          ${trips.has(day.date) ? `<span class="tag tag-trip">✈ ${trips.get(day.date) === 'work' ? 'Work trip' : 'Personal trip'}</span>` : ''}
         </p>
       </header>
       ${pageThumbs(day.pages)}

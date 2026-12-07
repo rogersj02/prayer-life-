@@ -8,6 +8,7 @@ import { dayKey, pickForDay, formatTime } from '../dates.js';
 import { addMoment, addPerson, allPeople, getDay, removeMoment } from '../store.js';
 import { esc, $, flash } from '../dom.js';
 import { handoff as repentHandoff } from './repair.js';
+import { renderWhere } from './where.js';
 
 export const title = 'Today';
 
@@ -23,6 +24,8 @@ export function render(root) {
       <p class="eyebrow">Carry it through the day</p>
       <h1 class="screen-title" tabindex="-1">Today</h1>
     </header>
+
+    <div class="card" id="where-box"></div>
 
     <figure class="card verse">
       <blockquote><p>${esc(verse.text)}</p></blockquote>
@@ -73,6 +76,7 @@ export function render(root) {
     </section>
   `;
 
+  renderWhere($('#where-box', root));
   renderChips(root);
   renderList(root, today);
   wireForm(root, today);

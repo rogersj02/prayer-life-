@@ -109,6 +109,14 @@ events** (a trip, the holidays, a busy stretch) and they appear as bars across t
 certain times of year go with certain patterns. A short summary names the busiest months and the seasons they
 fall in.
 
+## Travel
+
+On **Morning** or **Today**, tap **Where am I today?** → Work trip or Personal trip when you travel, and Home when
+you're back. Each trip is saved as a season on the year timeline (you can also add past trips there), Journal days
+away get a ✈ tag, and the timeline's **Home and away** card compares an average week at home with an average week
+away: times God showed up, times you went your own way, moments you shut down or made room, journal entries and
+mornings prayed.
+
 ## For counseling
 
 Your year has a **For counseling** section: entries from the last 30 days that may be worth talking through,

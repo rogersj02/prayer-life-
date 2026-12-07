@@ -6,10 +6,10 @@
  * times of year go with certain patterns. Tap any square to see what's behind it.
  */
 
-import { DRIVERS } from '../content.js';
-import { dayKey, formatDay, parseKey } from '../dates.js';
+import { DRIVERS, MOMENT_KINDS } from '../content.js';
+import { addDays, dayKey, formatDay, parseKey } from '../dates.js';
 import {
-  addLifeEvent, listLifeEvents, listPrayers, listRepents, realDays, removeLifeEvent,
+  addLifeEvent, listLifeEvents, listPrayers, listRepents, realDays, removeLifeEvent, tripDays,
 } from '../store.js';
 import { collectEntries, findThreads } from '../threads.js';
 import { esc, $, flash } from '../dom.js';
@@ -77,15 +77,25 @@ export function render(root) {
 
     <div id="tl-detail" aria-live="polite"></div>
 
+    ${travelCompare()}
+
     <section class="card" aria-labelledby="ev-label">
       <h2 class="card-label" id="ev-label">Seasons and events</h2>
       <p class="muted small">A trip, the holidays, a busy stretch at work, a hard season. They appear as bars across
         the top of the timeline.</p>
       ${events.length ? `<ul class="ev-list">${events.map((e) => `
-        <li><span><strong>${esc(e.name)}</strong> <span class="muted small">${esc(rangeText(e))}</span></span>
+        <li><span><strong>${e.kind ? '✈ ' : ''}${esc(e.name)}</strong> <span class="muted small">${esc(rangeText(e))}${e.ongoing ? ' (now)' : ''}</span></span>
           <button type="button" class="link-button" data-remove-event="${esc(e.id)}"
             aria-label="Remove ${esc(e.name)}">Remove</button></li>`).join('')}</ul>` : ''}
       <form id="ev-form" class="ev-form" novalidate>
+        <div class="field">
+          <label for="ev-kind">Kind</label>
+          <select id="ev-kind">
+            <option value="">A season or event</option>
+            <option value="work">A work trip</option>
+            <option value="personal">A personal trip</option>
+          </select>
+        </div>
         <div class="field">
           <label for="ev-name">Name</label>
           <input id="ev-name" type="text" maxlength="80" autocomplete="off" placeholder="e.g. Christmas break" aria-describedby="ev-error">
@@ -119,14 +129,15 @@ export function render(root) {
   $('#ev-start', root).value = `${year}-${String(new Date().getMonth() + 1).padStart(2, '0')}-01`;
   form.addEventListener('submit', (e) => {
     e.preventDefault();
-    const name = $('#ev-name', root).value.trim();
+    const kind = $('#ev-kind', root).value;
+    const name = $('#ev-name', root).value.trim() || (kind === 'work' ? 'Work trip' : kind === 'personal' ? 'Personal trip' : '');
     const start = $('#ev-start', root).value;
     const end = $('#ev-end', root).value || start;
     const error = $('#ev-error', root);
     if (!name) { error.textContent = 'Give it a name.'; $('#ev-name', root).focus(); return; }
     if (!start) { error.textContent = 'Choose when it started.'; $('#ev-start', root).focus(); return; }
     if (end < start) { error.textContent = 'It needs to end after it starts.'; $('#ev-end', root).focus(); return; }
-    addLifeEvent({ name, start, end });
+    addLifeEvent({ name, start, end, kind });
     if (start.slice(0, 4) !== String(year)) year = Number(start.slice(0, 4));
     render(root);
     flash($('#ev-status', root), `Added “${name}” to the timeline.`);
@@ -235,9 +246,9 @@ function eventRow(e) {
     const on = e.start <= mEnd && e.end >= mStart;
     const prevOn = i > 0 && e.start <= `${year}-${String(i).padStart(2, '0')}-31` && e.end >= `${year}-${String(i).padStart(2, '0')}-01`;
     const nextOn = i < 11 && e.start <= `${year}-${String(i + 2).padStart(2, '0')}-31` && e.end >= `${year}-${String(i + 2).padStart(2, '0')}-01`;
-    return `<td>${on ? `<span class="tl-bar${prevOn ? ' join-l' : ''}${nextOn ? ' join-r' : ''}"></span>` : ''}</td>`;
+    return `<td>${on ? `<span class="tl-bar${e.kind ? ' trip' : ''}${prevOn ? ' join-l' : ''}${nextOn ? ' join-r' : ''}"></span>` : ''}</td>`;
   }).join('');
-  return `<tr><th scope="row" title="${esc(rangeText(e))}"><span class="tl-label">${esc(e.name)}</span></th>${cells}</tr>`;
+  return `<tr><th scope="row" title="${esc(rangeText(e))}"><span class="tl-label">${e.kind ? '✈ ' : ''}${esc(e.name)}</span></th>${cells}</tr>`;
 }
 
 function showDetail(root, data) {
@@ -261,6 +272,91 @@ function showDetail(root, data) {
       </ul>
       ${list.length > 30 ? `<p class="muted small">and ${list.length - 30} more</p>` : ''}
     </section>`;
+}
+
+/**
+ * Home vs work trips vs personal trips, as an average per week, over every
+ * day since you started (this year). Days with nothing written still count.
+ */
+function travelCompare() {
+  const trips = tripDays();
+  const days = realDays();
+  const yStart = `${year}-01-01`;
+  const yEnd = `${year}-12-31`;
+  const first = days.map((d) => d.date).filter((d) => d >= yStart).sort()[0];
+  const today = dayKey();
+  const last = today < yEnd ? today : yEnd;
+  const hasTrips = [...trips.keys()].some((d) => d >= yStart && d <= yEnd);
+  if (!first || !hasTrips) {
+    return `<section class="card" aria-labelledby="travel-label">
+      <h2 class="card-label" id="travel-label">Home and away</h2>
+      <p class="muted small">Tap Work trip or Personal trip on Morning or Today when you travel (or add a past trip
+        below). Then you’ll see here how your days away compare with your days at home.</p>
+    </section>`;
+  }
+  const where = (d) => trips.get(d) || 'home';
+  const groups = { home: blankStats(), work: blankStats(), personal: blankStats() };
+  for (let d = first; d <= last; d = addDays(d, 1)) groups[where(d)].days += 1;
+  const byDate = new Map(days.map((d) => [d.date, d]));
+  for (const [date, day] of byDate) {
+    if (date < first || date > last) continue;
+    const g = groups[where(date)];
+    g.noticed += day.noticed.length;
+    g.prayed += day.prayed ? 1 : 0;
+    g.closed += day.moments.filter((m) => MOMENT_KINDS[m.kind].tone === 'closed').length;
+    g.open += day.moments.filter((m) => MOMENT_KINDS[m.kind].tone === 'open').length;
+    g.repents += day.repents.length;
+    g.written += day.entries.filter((e) => e.text.trim()).length + day.pages.length;
+  }
+  const cols = [['home', 'Home'], ['work', 'Work trips'], ['personal', 'Personal trips']].filter(([k]) => groups[k].days);
+  const rate = (g, n) => (g.days ? (n / g.days) * 7 : 0);
+  const fmt = (x) => (x >= 10 ? Math.round(x) : Math.round(x * 10) / 10).toString();
+  const ROWS = [
+    ['Times God showed up', 'noticed'],
+    ['Times I went my own way', 'repents'],
+    ['Moments I shut down or pushed', 'closed'],
+    ['Moments I made room', 'open'],
+    ['Journal entries and pages', 'written'],
+  ];
+  const away = cols.filter(([k]) => k !== 'home');
+  const notes = [];
+  if (groups.home.days) {
+    for (const [k, label] of away) {
+      const g = groups[k];
+      const h = groups.home;
+      const rp = rate(g, g.repents) - rate(h, h.repents);
+      const gs = rate(g, g.noticed) - rate(h, h.noticed);
+      if (Math.abs(rp) >= 0.5) notes.push(`On ${label.toLowerCase()} you went your own way ${rp > 0 ? 'more' : 'less'} often than at home.`);
+      if (Math.abs(gs) >= 0.5) notes.push(`You noticed God showing up ${gs > 0 ? 'more' : 'less'} on ${label.toLowerCase()}.`);
+    }
+  }
+  return `
+    <section class="card" aria-labelledby="travel-label">
+      <h2 class="card-label" id="travel-label">Home and away</h2>
+      <p class="muted small">Average per week in ${year}, so short trips compare fairly with long stretches at home.</p>
+      <div class="tl-scroll">
+        <table class="travel-table">
+          <thead><tr><th scope="col">Per week</th>${cols.map(([, l]) => `<th scope="col">${esc(l)}</th>`).join('')}</tr></thead>
+          <tbody>
+            <tr><th scope="row">Days</th>${cols.map(([k]) => `<td>${groups[k].days}</td>`).join('')}</tr>
+            ${ROWS.map(([label, key]) => {
+              const vals = cols.map(([k]) => rate(groups[k], groups[k][key]));
+              const top = Math.max(...vals);
+              return `<tr><th scope="row">${esc(label)}</th>${vals.map((v) =>
+                `<td${cols.length > 1 && v === top && v > 0 ? ' class="more"' : ''}>${fmt(v)}</td>`).join('')}</tr>`;
+            }).join('')}
+            <tr><th scope="row">Mornings prayed</th>${cols.map(([k]) =>
+              `<td>${Math.round((groups[k].prayed / groups[k].days) * 100)}%</td>`).join('')}</tr>
+          </tbody>
+        </table>
+      </div>
+      ${notes.length ? `<p>${esc(notes.join(' '))}</p>` : ''}
+      ${away.some(([k]) => groups[k].days < 5) ? '<p class="muted small">With only a few days away so far, these will settle as you travel more.</p>' : ''}
+    </section>`;
+}
+
+function blankStats() {
+  return { days: 0, noticed: 0, prayed: 0, closed: 0, open: 0, repents: 0, written: 0 };
 }
 
 /** A few plain sentences: the busiest months, and which seasons they fall in. */

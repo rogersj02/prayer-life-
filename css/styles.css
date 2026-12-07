@@ -691,3 +691,17 @@ dialog.photo-viewer .viewer-close { position: fixed; top: calc(env(safe-area-ins
 @media (prefers-color-scheme: dark) {
   .tl-cell.god.l3, .tl-cell.theme.l3 { color: var(--paper); }
 }
+
+/* ---------- where am I today ---------- */
+.where { border: 0; padding: 0; margin: 0 0 1rem; }
+.where legend { font-weight: 600; margin-bottom: .4rem; }
+.where-note, .where .small { margin: .35rem 0 0; }
+.where .status:empty { display: none; }
+.where .where-status { text-align: left; margin: .5rem 0 0; }
+.tag-trip { background: color-mix(in srgb, var(--sky-ink) 18%, transparent); color: var(--ink); }
+.travel-table { width: 100%; border-collapse: collapse; font-size: .9rem; margin-top: .5rem; }
+.travel-table th, .travel-table td { padding: .4rem .3rem; border-bottom: 1px solid var(--line); text-align: right; }
+.travel-table th[scope="row"], .travel-table thead th:first-child { text-align: left; font-weight: 400; }
+.travel-table thead th { font-weight: 600; color: var(--ink-soft); font-size: .8rem; }
+.travel-table td.more { font-weight: 700; }
+.tl-bar.trip { background: color-mix(in srgb, var(--sky-ink) 60%, var(--paper)); }

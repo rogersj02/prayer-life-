@@ -26,7 +26,8 @@
  *   prayers: [{ id, text, at, answered, answeredAt, answer, changed }],  // prayer requests
  *   prayersRemoved: ["prayer-id", ...],
  *   journey: { start: "2026-12-05", changed },   // the year-long journey (start day)
- *   lifeEvents: { list: [{ id, name, start, end }], changed },  // seasons and events on the year timeline
+ *   lifeEvents: { list: [{ id, name, start, end, kind: ''|work|personal, ongoing }], changed },
+ *               // seasons and events on the year timeline; trips are kind work/personal, `ongoing` while away
  *   counsel: { words, fruitWords, link, brought: [ids], changed },  // "For counseling" settings
  *   people: ["Grandma", ...],    // custom names added by you
  *   peopleUpdatedAt: 1764...,    // when the names last changed (for sync)
@@ -190,7 +191,8 @@ function cleanEvents(raw) {
       .filter((e) => e && typeof e.name === 'string' && e.name.trim() && DATE_PATTERN.test(e.start))
       .map((e) => {
         const end = DATE_PATTERN.test(e.end) && e.end >= e.start ? e.end : e.start;
-        return { id: String(e.id || uid()), name: e.name.trim().slice(0, 80), start: e.start, end };
+        const kind = e.kind === 'work' || e.kind === 'personal' ? e.kind : '';
+        return { id: String(e.id || uid()), name: e.name.trim().slice(0, 80), start: e.start, end, kind, ongoing: Boolean(e.ongoing) };
       })
       .sort((a, b) => a.start.localeCompare(b.start)),
     changed: Number(raw?.changed) || 0,
@@ -531,13 +533,57 @@ export function removePrayer(id) {
 
 /* ---------- life events (for the year timeline) ---------- */
 
+/** Seasons and events; a trip still going runs to today. */
 export function listLifeEvents() {
-  return state.lifeEvents.list;
+  const today = dayKey();
+  return state.lifeEvents.list.map((e) => (e.ongoing ? { ...e, end: today > e.start ? today : e.start } : e));
 }
 
-export function addLifeEvent({ name, start, end }) {
-  state.lifeEvents = cleanEvents({ list: [...state.lifeEvents.list, { id: uid(), name, start, end }], changed: Date.now() });
+export function addLifeEvent({ name, start, end, kind = '' }) {
+  state.lifeEvents = cleanEvents({ list: [...state.lifeEvents.list, { id: uid(), name, start, end, kind }], changed: Date.now() });
   save();
+}
+
+export const TRIP_NAMES = { work: 'Work trip', personal: 'Personal trip' };
+
+/** The trip you're on now, or null. */
+export function currentTrip() {
+  return listLifeEvents().find((e) => e.ongoing) || null;
+}
+
+/**
+ * Where am I today: 'home', 'work' or 'personal'. Starting a trip begins a
+ * season today; coming home ends it (yesterday if it began before today,
+ * since you're home now). Switching kind ends one trip and starts the other.
+ */
+export function setWhere(where) {
+  const today = dayKey();
+  const yesterday = addDays(today, -1);
+  const trip = state.lifeEvents.list.find((e) => e.ongoing);
+  if (trip?.kind === where) return;
+  let list = state.lifeEvents.list;
+  if (trip) {
+    const end = trip.start < today ? yesterday : today;
+    // A trip begun and ended on the same day (a mis-tap) is simply removed.
+    list = trip.start === today && where !== 'home'
+      ? list.filter((e) => e.id !== trip.id)
+      : list.map((e) => (e.id === trip.id ? { ...e, ongoing: false, end } : e));
+  }
+  if (where === 'work' || where === 'personal') {
+    list = [...list, { id: uid(), name: TRIP_NAMES[where], start: today, end: today, kind: where, ongoing: true }];
+  }
+  state.lifeEvents = cleanEvents({ list, changed: Date.now() });
+  save();
+}
+
+/** Which days were on a trip: Map of day key -> 'work' | 'personal'. */
+export function tripDays() {
+  const out = new Map();
+  for (const e of listLifeEvents()) {
+    if (!e.kind) continue;
+    for (let d = e.start; d <= e.end; d = addDays(d, 1)) out.set(d, e.kind);
+  }
+  return out;
 }
 
 export function removeLifeEvent(id) {
