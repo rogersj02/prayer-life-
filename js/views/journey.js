@@ -37,6 +37,7 @@ export function render(root) {
 
   const inYear = (iso) => { const k = dayKey(new Date(iso)); return k >= start && k <= upTo; };
   const noticedCount = entries.filter((e) => e.kind === 'noticed').length;
+  const prayedForCount = entries.filter((e) => e.showedUp === 'prayedfor').length;
   const answeredInYear = answered.filter((p) => inYear(p.answeredAt));
   const workCount = entries.filter((e) => e.kind === 'work').length;
   const prayedCount = days.filter((d) => d.prayed && d.date >= start && d.date <= upTo).length;
@@ -73,6 +74,7 @@ export function render(root) {
       <h2 class="section-label" id="tally-label">So far this year</h2>
       <dl class="tally">
         <div><dt>Times God showed up</dt><dd>${noticedCount}</dd></div>
+        <div><dt>Times someone prayed for me</dt><dd>${prayedForCount}</dd></div>
         <div><dt>Prayers answered</dt><dd>${answeredInYear.length}</dd></div>
         <div><dt>Still praying for</dt><dd>${open.length}</dd></div>
         <div><dt>Mornings prayed</dt><dd>${prayedCount}</dd></div>

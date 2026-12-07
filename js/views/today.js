@@ -57,12 +57,25 @@ export function render(root) {
       <fieldset>
         <legend>How did I show up? <span class="muted">(optional)</span></legend>
         <div class="chips kind-chips">
-          ${Object.entries(MOMENT_KINDS).map(([kind, k]) => `
+          ${Object.entries(MOMENT_KINDS).filter(([, k]) => k.tone !== 'grace').map(([kind, k]) => `
             <label class="chip kind-chip kind-${k.tone}">
               <input type="radio" name="kind" value="${kind}">
               <span>${esc(k.label)}</span>
             </label>`).join('')}
         </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Or was it something done for me?</legend>
+        <div class="chips kind-chips">
+          ${Object.entries(MOMENT_KINDS).filter(([, k]) => k.tone === 'grace').map(([kind, k]) => `
+            <label class="chip kind-chip kind-${k.tone}">
+              <input type="radio" name="kind" value="${kind}">
+              <span>${esc(k.label)}</span>
+            </label>`).join('')}
+        </div>
+        <p class="muted small">Choose who prayed above, and what they prayed in “Tell more”. These are counted in
+          Your year as times God showed up through someone.</p>
       </fieldset>
 
       <button type="submit" class="btn btn-primary btn-wide">Save moment</button>
@@ -165,8 +178,9 @@ function wireForm(root, today) {
     input.removeAttribute('aria-invalid');
     error.textContent = '';
     renderList(root, today);
-    flash($('#moment-status', root), 'Saved. Thank you for noticing.');
-    toast('Moment saved');
+    const grace = MOMENT_KINDS[kind].tone === 'grace';
+    flash($('#moment-status', root), grace ? `Saved. ${who} prayed for you. Thank God for them.` : 'Saved. Thank you for noticing.');
+    toast(grace ? 'Saved: prayed for me' : 'Moment saved');
   });
 
   $('#moment-note', root).addEventListener('input', (e) => autoGrow(e.target));

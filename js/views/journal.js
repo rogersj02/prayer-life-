@@ -8,7 +8,7 @@
  * tap a day to open it, and tap an entry to read it.
  */
 
-import { DRIVERS, EVENING_PROMPTS, REPAIR_STATUS } from '../content.js';
+import { DRIVERS, EVENING_PROMPTS, MOMENT_KINDS, REPAIR_STATUS } from '../content.js';
 import { formatDay, relativeDay } from '../dates.js';
 import { listDays, peopleInJournal, tripDays } from '../store.js';
 import { esc, $ } from '../dom.js';
@@ -182,7 +182,7 @@ function searchText(day) {
     day.date,
     formatDay(day.date),
     relativeDay(day.date),
-    ...day.moments.flatMap((m) => [m.who, m.text, m.note]),
+    ...day.moments.flatMap((m) => [m.who, m.text, m.note, MOMENT_KINDS[m.kind].short]),
     ...day.work.flatMap((w) => [w.title, w.context, w.verse, 'work']),
     ...day.noticed.flatMap((n) => [n.text, 'god showed up']),
     ...day.entries.flatMap((e) => [e.title, e.text]),

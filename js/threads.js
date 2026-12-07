@@ -378,7 +378,7 @@ export function findThreads(entries, min = 2) {
       words.forEach((w) => wordCounts.set(w, (wordCounts.get(w) || 0) + 1));
     }
     if (hits.length < min) continue;
-    const weight = hits.reduce((sum, e) => sum + (e.kind === 'noticed' || e.kind === 'answered' ? 2 : 1), 0);
+    const weight = hits.reduce((sum, e) => sum + (e.kind === 'noticed' || e.kind === 'answered' || e.showedUp === 'prayedfor' ? 2 : 1), 0);
     found.push({
       ...thread,
       entries: hits,

@@ -68,6 +68,8 @@ export const MOMENT_KINDS = {
   short: { label: 'Got short', short: 'Got short', tone: 'closed' },
   frustrated: { label: 'Got mentally frustrated', short: 'Got mentally frustrated', tone: 'closed' },
   noted: { label: 'Just noting it', short: 'Noted', tone: 'neutral' },
+  // Not how I showed up, but grace given to me: its own chip under the form.
+  prayedfor: { label: '🙏 They prayed for me', short: '🙏 Prayed for me', tone: 'grace' },
 };
 /** Used when no option is chosen, or for a kind this version doesn't know. */
 export const DEFAULT_KIND = 'noted';

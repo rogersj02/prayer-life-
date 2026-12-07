@@ -176,11 +176,13 @@ function gather(y) {
 
   const showed = row('god:noticed', 'God showed up');
   const ans = row('god:answered', 'Prayer answered');
+  const prayedFor = row('god:prayedfor', 'Someone prayed for me');
   const right = row('god:repaired', 'Made right');
   const prayed = row('god:prayed', 'Mornings prayed');
   for (const e of entries) {
     if (e.kind === 'noticed') showed.months[month(e.date)].push(e);
     if (e.kind === 'answered') ans.months[month(e.date)].push(e);
+    if (e.showedUp === 'prayedfor') prayedFor.months[month(e.date)].push({ ...e, text: `${e.who}: ${e.text}` });
   }
   for (const d of days) if (d.prayed && d.date >= start && d.date <= end) prayed.months[month(d.date)].push({ date: d.date, kind: 'prayed', text: 'Prayed the Yielding Prayer' });
 
@@ -209,7 +211,7 @@ function gather(y) {
     return r;
   });
 
-  const god = [showed, ans, right, prayed].filter((r) => total(r) || r === showed);
+  const god = [showed, prayedFor, ans, right, prayed].filter((r) => total(r) || r === showed);
   const repList = repRows.length ? [all, ...repRows] : [];
   const max = (rows) => Math.max(1, ...rows.flatMap((r) => r.months.map((m) => m.length)));
   return {
