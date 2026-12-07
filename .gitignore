@@ -1,2 +1,5 @@
 .netlify
 node_modules
+
+# test screenshots
+/*.png
