@@ -58,6 +58,7 @@ export function render(root) {
       <h2 class="section-label" id="notice-list-label">God showed up</h2>
       <ul class="moment-list" id="notice-list"></ul>
       <p class="card-foot"><a href="#journey">See the threads in your year →</a></p>
+      <p><a class="btn btn-primary btn-wide btn-god" href="#timeline">✦ God showing up this year</a></p>
     </section>
 
     <section aria-labelledby="work-list-label">

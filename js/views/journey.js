@@ -49,6 +49,8 @@ export function render(root) {
       <p class="lede">A year of noticing how God shows up, answers prayer, and keeps returning to the same places.</p>
     </header>
 
+    <p><a class="btn btn-primary btn-wide btn-god" href="#timeline">✦ God showing up this year</a></p>
+
     <section class="card journey-progress" aria-labelledby="progress-label">
       <h2 class="card-label" id="progress-label">${done ? 'Your year is complete' : `Day ${dayNo} of ${YEAR}`}</h2>
       <div class="progress" role="progressbar" aria-label="Year journey" aria-valuemin="0" aria-valuemax="100"

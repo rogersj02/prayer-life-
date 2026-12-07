@@ -273,6 +273,7 @@ function patterns(all) {
   return `
     <section aria-labelledby="pattern-label">
       <h2 class="section-label" id="pattern-label">Patterns</h2>
+      <p><a class="btn btn-quiet btn-wide btn-god" href="#timeline">See them across the year on a timeline →</a></p>
       <div class="card">
         ${top.length ? `
           <p class="lbl">What drives me most often</p>

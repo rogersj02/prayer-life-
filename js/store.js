@@ -26,6 +26,7 @@
  *   prayers: [{ id, text, at, answered, answeredAt, answer, changed }],  // prayer requests
  *   prayersRemoved: ["prayer-id", ...],
  *   journey: { start: "2026-12-05", changed },   // the year-long journey (start day)
+ *   lifeEvents: { list: [{ id, name, start, end }], changed },  // seasons and events on the year timeline
  *   counsel: { words, fruitWords, link, brought: [ids], changed },  // "For counseling" settings
  *   people: ["Grandma", ...],    // custom names added by you
  *   peopleUpdatedAt: 1764...,    // when the names last changed (for sync)
@@ -56,6 +57,7 @@ function blankState() {
     prayers: [],
     prayersRemoved: [],
     journey: { start: null, changed: 0 },
+    lifeEvents: { list: [], changed: 0 },
     counsel: blankCounsel(),
     people: [],
     peopleUpdatedAt: 0,
@@ -181,6 +183,20 @@ function cleanCounsel(raw) {
   };
 }
 
+function cleanEvents(raw) {
+  const list = Array.isArray(raw?.list) ? raw.list : [];
+  return {
+    list: list
+      .filter((e) => e && typeof e.name === 'string' && e.name.trim() && DATE_PATTERN.test(e.start))
+      .map((e) => {
+        const end = DATE_PATTERN.test(e.end) && e.end >= e.start ? e.end : e.start;
+        return { id: String(e.id || uid()), name: e.name.trim().slice(0, 80), start: e.start, end };
+      })
+      .sort((a, b) => a.start.localeCompare(b.start)),
+    changed: Number(raw?.changed) || 0,
+  };
+}
+
 function cleanJourney(raw) {
   const start = typeof raw?.start === 'string' && DATE_PATTERN.test(raw.start) ? raw.start : null;
   return { start, changed: Number(raw?.changed) || 0 };
@@ -212,6 +228,7 @@ function load() {
     state.prayers = cleanPrayers(saved.prayers);
     state.prayersRemoved = Array.isArray(saved.prayersRemoved) ? saved.prayersRemoved.map(String) : [];
     state.journey = cleanJourney(saved.journey);
+    state.lifeEvents = cleanEvents(saved.lifeEvents);
     state.counsel = cleanCounsel(saved.counsel);
     state.settings = { ...state.settings, ...(saved.settings || {}) };
     for (const [date, raw] of Object.entries(saved.days || {})) {
@@ -512,6 +529,22 @@ export function removePrayer(id) {
   save();
 }
 
+/* ---------- life events (for the year timeline) ---------- */
+
+export function listLifeEvents() {
+  return state.lifeEvents.list;
+}
+
+export function addLifeEvent({ name, start, end }) {
+  state.lifeEvents = cleanEvents({ list: [...state.lifeEvents.list, { id: uid(), name, start, end }], changed: Date.now() });
+  save();
+}
+
+export function removeLifeEvent(id) {
+  state.lifeEvents = cleanEvents({ list: state.lifeEvents.list.filter((e) => e.id !== id), changed: Date.now() });
+  save();
+}
+
 /* ---------- the year journey ---------- */
 
 /** All real (non-sample) days, oldest first. */
@@ -785,7 +818,7 @@ export function exportJSON() {
     { app: 'safe-and-seen', exportedAt: new Date().toISOString(), version: 1,
       people: state.people, days: state.days,
       prayers: state.prayers, prayersRemoved: state.prayersRemoved, journey: state.journey,
-      counsel: state.counsel },
+      counsel: state.counsel, lifeEvents: state.lifeEvents },
     null,
     2,
   );
@@ -833,6 +866,8 @@ export function importJSON(text) {
   if (theirJourney.changed > state.journey.changed) state.journey = theirJourney;
   const theirCounsel = cleanCounsel(data.counsel);
   if (theirCounsel.changed > state.counsel.changed) state.counsel = theirCounsel;
+  const theirEvents = cleanEvents(data.lifeEvents);
+  if (theirEvents.changed > state.lifeEvents.changed) state.lifeEvents = theirEvents;
   state.seeded = true;
   save();
   return { days: newDays, moments: newMoments };
@@ -850,7 +885,7 @@ export function syncSnapshot() {
   return {
     v: 1, days, people: [...state.people], peopleUpdatedAt: state.peopleUpdatedAt,
     prayers: state.prayers, prayersRemoved: state.prayersRemoved, journey: state.journey,
-    counsel: state.counsel,
+    counsel: state.counsel, lifeEvents: state.lifeEvents,
   };
 }
 
@@ -893,6 +928,11 @@ export function mergeSnapshot(remote) {
   const theirCounsel = cleanCounsel(remote.counsel);
   if (theirCounsel.changed > state.counsel.changed) {
     state.counsel = theirCounsel;
+    changed = true;
+  }
+  const theirEvents = cleanEvents(remote.lifeEvents);
+  if (theirEvents.changed > state.lifeEvents.changed) {
+    state.lifeEvents = theirEvents;
     changed = true;
   }
 

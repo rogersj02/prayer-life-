@@ -100,6 +100,15 @@ Open entries wait on the Repentance & repair page, one is gently raised on the M
 show under **Worth bringing** in For counseling. Made-right ones count as fruit. Patterns (what drives you most,
 how long things usually stay open) and a yearly count are on the page and on Your year.
 
+## God showing up (the year on a timeline)
+
+Tap **✦ God showing up this year** (on Your year and Work) to see the calendar year month by month: where God
+showed up, prayers answered, things made right, each area of repentance (what was driving you), and the themes
+from *Leaving a Legacy*. Darker squares mean more that month; tap one to see the entries. Add **seasons and
+events** (a trip, the holidays, a busy stretch) and they appear as bars across the top, so you can see whether
+certain times of year go with certain patterns. A short summary names the busiest months and the seasons they
+fall in.
+
 ## For counseling
 
 Your year has a **For counseling** section: entries from the last 30 days that may be worth talking through,
