@@ -803,3 +803,11 @@ dialog.photo-viewer .viewer-close { position: fixed; top: calc(env(safe-area-ins
 .tile-text { white-space: pre-wrap; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 .reflect-filed .card-label { color: var(--sky-ink, var(--ink)); }
 .reflect-filed .reflections { margin: .5rem 0; }
+
+/* ---------- share my celebrations ---------- */
+.tally-top { display: flex; justify-content: space-between; align-items: center; gap: .75rem; margin: -.25rem 0 .5rem; }
+.tally-top .tally-hint { margin: 0; }
+.share-preview { display: block; height: min(46dvh, 440px); width: auto; max-width: 100%; aspect-ratio: 9 / 16; margin: .5rem auto; border-radius: 14px;
+  box-shadow: var(--shadow); border: 1px solid var(--line); background: var(--field); }
+.check-row { display: flex; align-items: center; gap: .6rem; min-height: 44px; }
+.check-row input { width: 22px; height: 22px; }

@@ -13,6 +13,7 @@ import {
 } from '../threads.js';
 import { esc, $ } from '../dom.js';
 import { renderCounsel } from './counsel.js';
+import { openShare } from './share.js';
 
 export const title = 'Your year';
 export const tab = 'journey'; // which tab to highlight
@@ -91,7 +92,10 @@ export function render(root) {
 
     <section aria-labelledby="tally-label">
       <h2 class="section-label" id="tally-label">So far this year</h2>
-      <p class="muted small tally-hint">Tap a number to see what’s behind it.</p>
+      <div class="tally-top">
+        <p class="muted small tally-hint">Tap a number to see what’s behind it.</p>
+        <button type="button" class="btn btn-quiet btn-small" id="share-year">↗ Share</button>
+      </div>
       <ul class="tally tally-tiles">
         ${Object.entries(tiles).map(([key, t]) => `
           <li><button type="button" class="tile" data-tile="${key}" aria-expanded="${openTile === key}"
@@ -154,6 +158,24 @@ export function render(root) {
   `;
 
   renderCounsel($('#counsel', root));
+
+  // Share: one phone-sized picture of the celebrations (with a preview first).
+  $('#share-year', root).addEventListener('click', () => {
+    const stats = [
+      { icon: '✦', n: tiles.noticed.items.length, label: tiles.noticed.items.length === 1 ? 'time God showed up' : 'times God showed up' },
+      { icon: '🙏', n: tiles.prayedfor.items.length, label: tiles.prayedfor.items.length === 1 ? 'time someone prayed for me' : 'times someone prayed for me' },
+      { icon: '✓', n: tiles.answered.items.length, label: tiles.answered.items.length === 1 ? 'prayer answered' : 'prayers answered' },
+      { icon: '☀', n: tiles.prayed.items.length, label: tiles.prayed.items.length === 1 ? 'morning prayed' : 'mornings prayed' },
+    ];
+    const counted = stats.filter((s) => s.n > 0); // celebrate what's there; zeros stay off the picture
+    const when = (d) => relativeDay(d);
+    const highlights = [
+      ...tiles.answered.items.map((e) => ({ at: e.at, icon: '✓', text: e.note ? `${e.text}: ${e.note}` : e.text, when: `Answered · ${when(e.date)}` })),
+      ...tiles.noticed.items.map((e) => ({ at: e.at, icon: '✦', text: e.text, when: when(e.date) })),
+      ...tiles.prayedfor.items.map((e) => ({ at: e.at, icon: '🙏', text: `${e.who} prayed for me${e.text ? `: ${e.text}` : ''}`, when: when(e.date) })),
+    ].sort((a, b) => String(b.at).localeCompare(String(a.at)));
+    openShare({ dayNo, year: YEAR, stats: counted.length ? counted : stats, highlights });
+  });
 
   // Tally tiles: tap one to see the things behind the number; tap again to close.
   const detail = $('#tally-detail', root);
