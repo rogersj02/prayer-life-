@@ -178,11 +178,16 @@ export const THREADS = [
       'volunteer', 'use my', 'good at'],
   },
   {
-    key: 'finances', part: 'everyday', label: 'Your finances and generosity',
-    question: 'How has God been providing, and where might he be inviting you to give?',
+    key: 'finances', part: 'everyday', label: 'Tithing and giving money',
+    question: 'Where is God inviting you to give, with your tithe and your money?',
     verses: ['2 Corinthians 9:7', 'Acts 20:35', 'Philippians 4:19', 'Matthew 6:33'],
-    words: ['money', 'budget', 'give', 'gave', 'giving', 'generous', 'generosity', 'tithe', 'donat', 'provid',
-      'provision', 'bills', 'afford', 'salary', 'bonus', 'raise', 'debt', 'saving', 'spend', 'income'],
+    /* Only tithes and gifts of money: plain "gave" or "give" (time, a hug, a talk) doesn't count here. */
+    words: ['tith', 'donat', 'first fruits', 'firstfruits', 'the offering', 'an offering', 'offering plate',
+      'gave money', 'give money', 'giving money', 'gave $', 'give $', 'gave some money', 'gave them money',
+      'gave him money', 'gave her money', 'sent money', 'money to church', 'money to the church',
+      'gave to the church', 'give to the church', 'giving to the church', 'gave to church', 'give to church',
+      'charity', 'charitable', 'sponsor', 'pledge', 'gave financially', 'give financially', 'giving financially',
+      'financial gift', 'financially support', 'support financially', 'cheque', 'check to', 'venmo', 'zelle'],
   },
   {
     key: 'leadership', part: 'everyday', label: 'Your leadership',
