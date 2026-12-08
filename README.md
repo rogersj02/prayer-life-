@@ -127,6 +127,10 @@ and fruit worth celebrating. Each can be copied as text or marked as brought. Bu
 purpose (this code is public); add your own words and a link to your counseling notes right there.
 They are stored with your journal, never in the code.
 
+**↗ Share wins** (next to Fruit to celebrate) makes a phone-sized “Fruit I'm seeing” picture to text to someone,
+such as your counselor. Tick which wins go in (the fruit list starts ticked; good moments from the last 30 days
+are there to add), and add wins in your own words, one per line. You see a preview before anything is sent.
+
 ## Back up your journal
 Without cloud sync, your data lives only on your phone: if you clear Safari's website data or delete the app, it's gone. With or without sync, you can also keep your own copy:
 

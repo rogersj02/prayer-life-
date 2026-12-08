@@ -10,6 +10,8 @@ import { getCounsel, listPrayers, realDays, setBrought, updateCounsel } from '..
 import { collectEntries, kindLabel } from '../threads.js';
 import { counselSignals, counselText } from '../counsel.js';
 import { esc, $, copyText, flash, toast } from '../dom.js';
+import { MOMENT_KINDS } from '../content.js';
+import { openShare } from './share.js';
 
 const WINDOW = 30; // days to look back
 
@@ -49,7 +51,10 @@ export function renderCounsel(box) {
     <h3 class="area-part-title">Worth bringing${waiting.length ? ` <span class="area-count">${waiting.length}</span>` : ''}</h3>
     ${struggles.length ? `<ul class="counsel-list">${struggles.slice(0, 12).map(item).join('')}</ul>`
       : '<p class="empty card">Nothing flagged lately.</p>'}
-    <h3 class="area-part-title">Fruit to celebrate</h3>
+    <div class="fruit-head">
+      <h3 class="area-part-title">Fruit to celebrate</h3>
+      <button type="button" class="btn btn-quiet btn-small" id="share-wins">↗ Share wins</button>
+    </div>
     ${fruit.length ? `<ul class="counsel-list">${fruit.slice(0, 8).map(item).join('')}</ul>`
       : '<p class="empty card">When you write about closeness, laughter or feeling supported at home, it gathers here.</p>'}
     <p class="status" role="status" id="counsel-status"></p>
@@ -67,6 +72,30 @@ export function renderCounsel(box) {
     flash($('#counsel-status', box), 'Saved.');
     toast('Saved');
     ($('#counsel-open', box) || $('#counsel-label', box))?.focus();
+  });
+
+  // Share wins: pick from the fruit (ticked to start) and other good moments, add your own words.
+  $('#share-wins', box).addEventListener('click', () => {
+    const fruitIds = new Set(fruit.map((f) => f.id));
+    const goodMoments = entries.filter((e) => e.kind === 'moment' && !fruitIds.has(e.id)
+      && ['open', 'grace'].includes(MOMENT_KINDS[e.showedUp]?.tone));
+    const winText = (e) => {
+      if (e.kind === 'repent') return `Made it right after: ${e.text.split('\n')[0]}`;
+      if (e.kind === 'moment') {
+        const how = MOMENT_KINDS[e.showedUp];
+        return how.tone === 'grace' ? `${e.who} prayed for me: ${e.text}` : `${how.short} (${e.who}): ${e.text}`;
+      }
+      return e.text;
+    };
+    const icon = (e) => (e.kind === 'repent' ? '↺' : e.showedUp === 'prayedfor' ? '🙏' : '✦');
+    const highlights = [
+      ...fruit.map((e, i) => ({ at: e.at, icon: icon(e), text: winText(e), when: relativeDay(e.date), on: i < 5 })),
+      ...goodMoments.map((e) => ({ at: e.at, icon: icon(e), text: winText(e), when: relativeDay(e.date), on: false })),
+    ].sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 20);
+    openShare({
+      heading: 'Share wins', eyebrow: 'WINS I’M CELEBRATING', title: 'Fruit I’m seeing',
+      sub: `The last ${WINDOW} days`, highlights, pick: true, ownWords: true,
+    });
   });
 
   box.querySelectorAll('[data-copy-counsel]').forEach((btn) =>

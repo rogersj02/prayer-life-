@@ -811,3 +811,8 @@ dialog.photo-viewer .viewer-close { position: fixed; top: calc(env(safe-area-ins
   box-shadow: var(--shadow); border: 1px solid var(--line); background: var(--field); }
 .check-row { display: flex; align-items: center; gap: .6rem; min-height: 44px; }
 .check-row input { width: 22px; height: 22px; }
+.fruit-head { display: flex; justify-content: space-between; align-items: center; gap: .75rem; }
+.share-pick { max-height: 32dvh; overflow-y: auto; border: 1px solid var(--line); border-radius: 12px; padding: .25rem .75rem; margin: .5rem 0; }
+.share-pick legend { padding: 0 .25rem; font-weight: 600; }
+.share-pick .check-row { align-items: flex-start; padding: .35rem 0; }
+.share-pick .check-row input { margin-top: .2rem; flex: none; }

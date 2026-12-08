@@ -6,12 +6,16 @@
  * whether your own words (the highlights) go in, or just the numbers.
  *
  * data = {
- *   dayNo, year, stats: [{ icon, n, label }],
- *   highlights: [{ icon, text, when }]   // newest first
+ *   eyebrow, title, sub,                 // the heading on the picture
+ *   heading,                             // the sheet's heading
+ *   stats: [{ icon, n, label }],          // big numbers (may be empty)
+ *   highlights: [{ icon, text, when, on }],  // newest first; on = ticked to start
+ *   pick,                                // true: tick which highlights go in
+ *   ownWords,                            // true: add lines in your own words
  * }
  */
 
-import { toast } from '../dom.js';
+import { esc, toast } from '../dom.js';
 
 const W = 1080;
 const H = 1920;
@@ -19,19 +23,35 @@ const SERIF = "'Literata', Georgia, serif";
 const SANS = "'Source Sans 3', -apple-system, system-ui, sans-serif";
 
 let withWords = true;
+let ownText = ''; // your own words, kept while the app is open
 
-export async function openShare(data) {
+export async function openShare(input) {
+  const data = {
+    eyebrow: 'SO FAR THIS YEAR', title: 'God showing up', sub: '', heading: 'Share my celebrations',
+    stats: [], highlights: [], pick: false, ownWords: false, ...input,
+  };
+  const chosen = new Set(data.highlights.map((h, i) => (h.on ? i : -1)).filter((i) => i >= 0));
   const opener = document.activeElement;
   const dialog = document.createElement('dialog');
   dialog.className = 'edit-sheet share-sheet';
   dialog.setAttribute('aria-labelledby', 'share-h');
   dialog.innerHTML = `
     <div class="edit-form">
-      <h2 id="share-h" class="card-label" tabindex="-1">Share my celebrations</h2>
+      <h2 id="share-h" class="card-label" tabindex="-1">${esc(data.heading)}</h2>
       <p class="muted small">This is exactly what will be sent. Nothing leaves your phone until you tap Share.</p>
       <img class="share-preview" alt="Preview of the picture to share">
+      ${data.pick ? `
+      <fieldset class="share-pick"><legend>Which wins go in?</legend>
+        ${data.highlights.length ? data.highlights.map((h, i) => `
+          <label class="check-row"><input type="checkbox" data-pick="${i}" ${chosen.has(i) ? 'checked' : ''}>
+            <span>${esc(h.icon)} ${esc(h.text)} <span class="muted small">${esc(h.when)}</span></span></label>`).join('')
+          : '<p class="muted small">Nothing gathered from the last 30 days yet. Add your own below.</p>'}
+      </fieldset>` : `
       <label class="check-row"><input type="checkbox" data-words ${withWords ? 'checked' : ''}>
-        <span>Include highlights (my own words)</span></label>
+        <span>Include highlights (my own words)</span></label>`}
+      ${data.ownWords ? `
+      <div class="field"><label for="share-own">Add wins in my own words <span class="muted">(one per line)</span></label>
+        <textarea id="share-own" rows="3" placeholder="e.g. I stayed calm when plans changed">${esc(ownText)}</textarea></div>` : ''}
       <div class="button-row">
         <button type="button" class="btn btn-primary" data-share-pic>Share picture</button>
         <button type="button" class="btn btn-quiet" data-share-text>Send as a text</button>
@@ -50,21 +70,46 @@ export async function openShare(data) {
 
   const img = dialog.querySelector('.share-preview');
   let blob = null;
-  const draw = async () => {
-    blob = await drawCard({ ...data, highlights: withWords ? data.highlights : [] });
-    if (img.src) URL.revokeObjectURL(img.src);
-    img.src = URL.createObjectURL(blob);
+  // What goes on the picture right now.
+  const current = () => {
+    const mine = data.ownWords
+      ? ownText.split('\n').map((t) => t.trim()).filter(Boolean).map((text) => ({ icon: '♥', text, when: 'In my words' }))
+      : [];
+    const picked = data.pick ? data.highlights.filter((h, i) => chosen.has(i)) : (withWords ? data.highlights : []);
+    return { ...data, highlights: [...mine, ...picked] };
   };
-  dialog.querySelector('[data-words]').addEventListener('change', (e) => {
+  let drawing = Promise.resolve();
+  const draw = () => {
+    drawing = drawing.then(async () => {
+      blob = await drawCard(current());
+      if (img.src) URL.revokeObjectURL(img.src);
+      img.src = URL.createObjectURL(blob);
+    });
+    return drawing;
+  };
+  dialog.querySelector('[data-words]')?.addEventListener('change', (e) => {
     withWords = e.target.checked;
     draw();
+  });
+  dialog.querySelectorAll('[data-pick]').forEach((box) => box.addEventListener('change', () => {
+    const i = Number(box.dataset.pick);
+    if (box.checked) chosen.add(i); else chosen.delete(i);
+    draw();
+  }));
+  let typing = null;
+  dialog.querySelector('#share-own')?.addEventListener('input', (e) => {
+    ownText = e.target.value;
+    clearTimeout(typing);
+    typing = setTimeout(draw, 400);
   });
   dialog.showModal();
   dialog.querySelector('#share-h').focus();
   await draw();
 
   dialog.querySelector('[data-share-pic]').addEventListener('click', async () => {
-    const file = new File([blob], 'god-showing-up.png', { type: 'image/png' });
+    clearTimeout(typing);
+    await draw(); // make sure the picture matches what's ticked and typed
+    const file = new File([blob], `${data.title.toLowerCase().replace(/[^a-z]+/g, '-')}.png`, { type: 'image/png' });
     if (navigator.canShare?.({ files: [file] })) {
       try {
         await navigator.share({ files: [file] });
@@ -84,7 +129,7 @@ export async function openShare(data) {
   });
 
   dialog.querySelector('[data-share-text]').addEventListener('click', async () => {
-    const text = asText({ ...data, highlights: withWords ? data.highlights : [] });
+    const text = asText(current());
     if (navigator.share) {
       try {
         await navigator.share({ text });
@@ -99,19 +144,18 @@ export async function openShare(data) {
 }
 
 /** The same celebrations as a plain text message. */
-export function asText({ dayNo, year, stats, highlights }) {
+export function asText({ title, sub, stats, highlights }) {
   return [
-    `God showing up · Day ${Math.min(dayNo, year)} of ${year}`,
-    '',
-    ...stats.map((s) => `${s.icon} ${s.n} ${s.label}`),
-    ...(highlights.length ? ['', 'Highlights:', ...highlights.map((h) => `${h.icon} ${h.text}`)] : []),
+    sub ? `${title} · ${sub}` : title,
+    ...(stats.length ? ['', ...stats.map((s) => `${s.icon} ${s.n} ${s.label}`)] : []),
+    ...(highlights.length ? ['', ...(stats.length ? ['Highlights:'] : []), ...highlights.map((h) => `${h.icon} ${h.text}`)] : []),
     '',
     'They are new every morning. (Lamentations 3:23)',
   ].join('\n');
 }
 
 /** Draw the card and return it as a PNG blob. */
-async function drawCard({ dayNo, year, stats, highlights }) {
+async function drawCard({ eyebrow, title, sub, stats, highlights }) {
   try { await document.fonts?.ready; } catch { /* fonts are a nicety */ }
   const c = document.createElement('canvas');
   c.width = W;
@@ -129,15 +173,15 @@ async function drawCard({ dayNo, year, stats, highlights }) {
   let y = 170;
   g.fillStyle = '#a64e2f';
   g.font = `600 34px ${SANS}`;
-  spaced(g, 'SO FAR THIS YEAR', pad, y, 5);
+  spaced(g, eyebrow, pad, y, 5);
   y += 110;
   g.fillStyle = '#263340';
   g.font = `500 92px ${SERIF}`;
-  g.fillText('God showing up', pad, y);
+  y = wrapAt(g, title, pad, y, W - pad * 2, 104, 2) - 104;
   y += 70;
   g.fillStyle = '#55636f';
   g.font = `400 42px ${SANS}`;
-  g.fillText(`Day ${Math.min(dayNo, year)} of ${year}`, pad, y);
+  if (sub) g.fillText(sub, pad, y);
   y += 70;
 
   // Numbers: two per row.
@@ -157,15 +201,17 @@ async function drawCard({ dayNo, year, stats, highlights }) {
     g.font = `600 36px ${SANS}`;
     wrap(g, s.label, x + 40, top + 192, cw - 80, 42, 2);
   });
-  y += Math.ceil(stats.length / 2) * (ch + gap) + 40;
+  y += stats.length ? Math.ceil(stats.length / 2) * (ch + gap) + 40 : 0;
 
   // Highlights, as many as fit.
   const footerTop = H - 190;
   if (highlights.length) {
     g.fillStyle = '#a64e2f';
     g.font = `600 34px ${SANS}`;
-    spaced(g, 'HIGHLIGHTS', pad, y + 20, 5);
-    y += 80;
+    if (stats.length) {
+      spaced(g, 'HIGHLIGHTS', pad, y + 20, 5);
+      y += 80;
+    }
     for (const h of highlights) {
       g.font = `400 44px ${SANS}`;
       const lines = linesFor(g, h.text, W - pad * 2 - 80, 3);
@@ -229,6 +275,13 @@ function linesFor(g, text, width, max) {
     lines[lines.length - 1] = `${last.trimEnd()}…`;
   }
   return lines;
+}
+
+/** Draw wrapped text; returns the y below the last line. */
+function wrapAt(g, text, x, y, width, lh, max) {
+  const lines = linesFor(g, text, width, max);
+  lines.forEach((line, i) => g.fillText(line, x, y + i * lh));
+  return y + lines.length * lh;
 }
 
 function wrap(g, text, x, y, width, lh, max) {

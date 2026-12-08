@@ -174,7 +174,7 @@ export function render(root) {
       ...tiles.noticed.items.map((e) => ({ at: e.at, icon: '✦', text: e.text, when: when(e.date) })),
       ...tiles.prayedfor.items.map((e) => ({ at: e.at, icon: '🙏', text: `${e.who} prayed for me${e.text ? `: ${e.text}` : ''}`, when: when(e.date) })),
     ].sort((a, b) => String(b.at).localeCompare(String(a.at)));
-    openShare({ dayNo, year: YEAR, stats: counted.length ? counted : stats, highlights });
+    openShare({ sub: `Day ${Math.min(dayNo, YEAR)} of ${YEAR}`, stats: counted.length ? counted : stats, highlights });
   });
 
   // Tally tiles: tap one to see the things behind the number; tap again to close.
