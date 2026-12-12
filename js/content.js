@@ -81,6 +81,25 @@ export const EVENING_PROMPTS = [
   { key: 'melody', label: 'What did I notice about someone’s melody?' },
 ];
 
+/**
+ * The kind of season you're in (on a season or event on the timeline). Each
+ * has a muted colour (see .season-* in styles.css) and one verse to hold onto.
+ */
+export const SEASONS = {
+  grief: { label: 'Grief and sadness', verse: 'Psalm 34:18',
+    text: 'The Lord is close to the brokenhearted and saves those who are crushed in spirit.' },
+  hard: { label: 'A hard season', verse: 'Psalm 46:1',
+    text: 'God is our refuge and strength, an ever-present help in trouble.' },
+  waiting: { label: 'Waiting', verse: 'Psalm 27:14',
+    text: 'Wait for the Lord; be strong and take heart and wait for the Lord.' },
+  rest: { label: 'Rest and renewal', verse: 'Matthew 11:28',
+    text: 'Come to me, all you who are weary and burdened, and I will give you rest.' },
+  growth: { label: 'Growth and change', verse: 'Isaiah 43:19',
+    text: 'See, I am doing a new thing! Now it springs up; do you not perceive it?' },
+  joy: { label: 'Joy and celebration', verse: 'Psalm 126:3',
+    text: 'The Lord has done great things for us, and we are filled with joy.' },
+};
+
 export const CLOSING_LINE = 'They are new every morning.';
 
 /* ---------- Repentance & repair ---------- */

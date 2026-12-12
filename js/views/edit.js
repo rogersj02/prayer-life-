@@ -7,7 +7,7 @@
  * Journal entries, notes and moments can also be moved to Repentance & repair.
  */
 
-import { DRIVERS, MOMENT_KINDS, OTHER_PERSON } from '../content.js';
+import { DRIVERS, MOMENT_KINDS, OTHER_PERSON, SEASONS } from '../content.js';
 import { formatDay } from '../dates.js';
 import {
   allPeople, findItem, removeEntry, removeLifeEvent, removeMoment, removeNoticed, removeRepent, removeWork,
@@ -73,35 +73,85 @@ export function openEditor(id, onDone = () => {}) {
   });
 }
 
+/**
+ * The season fields shared by the add form (timeline) and the editor: what
+ * kind of season it is, a line on what's going on, and "still going" for a
+ * season with no end in sight. `p` prefixes the ids. Hidden for trips.
+ */
+export function seasonFields(p, e = {}) {
+  const hide = e.kind ? ' hidden' : '';
+  return `
+    <div class="field" data-season-only${hide}><label for="${p}-season">What kind of season
+      <span class="muted">(optional)</span></label>
+      <select id="${p}-season" name="season">
+        <option value="">Just an event</option>
+        ${Object.entries(SEASONS).map(([k, s]) => `<option value="${k}"${e.season === k ? ' selected' : ''}>${esc(s.label)}</option>`).join('')}
+      </select></div>
+    <div class="field" data-season-only${hide}><label for="${p}-note">What’s going on <span class="muted">(optional)</span></label>
+      <textarea id="${p}-note" name="note" rows="3" maxlength="400">${esc(e.note || '')}</textarea></div>`;
+}
+
+export function stillGoingField(p, e = {}) {
+  return `<label class="check-row" data-season-only${e.kind ? ' hidden' : ''}><input type="checkbox" id="${p}-ongoing" name="ongoing"
+    ${e.ongoing && !e.kind ? 'checked' : ''}><span>Still going, no end date yet</span></label>`;
+}
+
+/** Show the season fields only for a season or event, and switch off the end date while it's still going. */
+export function wireSeasonFields(form, p) {
+  const kind = form.querySelector(`#${p}-kind`);
+  const on = form.querySelector(`#${p}-ongoing`);
+  const end = form.querySelector(`#${p}-end`);
+  const sync = () => {
+    const trip = Boolean(kind.value);
+    form.querySelectorAll('[data-season-only]').forEach((x) => { x.hidden = trip; });
+    if (on) end.disabled = !trip && on.checked;
+  };
+  kind.addEventListener('change', sync);
+  on?.addEventListener('change', sync);
+  sync();
+}
+
 /** Edit a season, event or trip. */
 export function openEventEditor(e, onDone = () => {}) {
+  const away = e.ongoing && e.kind; // on a trip now: it ends when you tap Home
   sheet({
     title: e.kind ? 'Edit trip' : 'Edit season or event',
     sub: '',
     body: `
       <div class="field"><label for="ed-kind">Kind</label>
-        <select id="ed-kind" name="kind">
+        <select id="ed-kind" name="kind"${away ? ' disabled' : ''}>
           <option value=""${e.kind ? '' : ' selected'}>A season or event</option>
           <option value="work"${e.kind === 'work' ? ' selected' : ''}>A work trip</option>
           <option value="personal"${e.kind === 'personal' ? ' selected' : ''}>A personal trip</option>
         </select></div>
       <div class="field"><label for="ed-name">Name</label>
         <input id="ed-name" name="name" type="text" maxlength="80" value="${esc(e.name)}"></div>
+      ${seasonFields('ed', e)}
       <div class="ev-dates">
         <div class="field"><label for="ed-start">From</label><input id="ed-start" name="start" type="date" value="${esc(e.start)}"></div>
-        <div class="field"><label for="ed-end">To</label><input id="ed-end" name="end" type="date" value="${esc(e.end)}"
-          ${e.ongoing ? 'disabled aria-describedby="ed-ongoing"' : ''}></div>
+        <div class="field"><label for="ed-end">To</label><input id="ed-end" name="end" type="date" value="${esc(e.ongoing ? '' : e.end)}"
+          ${away ? 'disabled aria-describedby="ed-ongoing"' : ''}></div>
       </div>
-      ${e.ongoing ? '<p class="muted small" id="ed-ongoing">You’re on this trip now. Tap Home on Morning or Today when you’re back.</p>' : ''}`,
+      ${away ? '<p class="muted small" id="ed-ongoing">You’re on this trip now. Tap Home on Morning or Today when you’re back.</p>' : stillGoingField('ed', e)}`,
     canRemove: true,
     canMove: false,
+    onOpen(form) { if (!away) wireSeasonFields(form, 'ed'); },
     onSave(form) {
       const v = (n) => form.elements[n].value;
       if (!v('name').trim()) return 'Give it a name.';
       if (!v('start')) return 'Choose when it started.';
-      const end = e.ongoing ? v('start') : v('end') || v('start');
-      if (end < v('start')) return 'It needs to end after it starts.';
-      updateLifeEvent(e.id, { name: v('name'), start: v('start'), end: e.ongoing ? e.start : end, kind: v('kind') });
+      if (away) {
+        updateLifeEvent(e.id, { name: v('name'), start: v('start') });
+      } else {
+        const kind = v('kind');
+        const ongoing = !kind && form.elements.ongoing.checked;
+        const end = ongoing ? v('start') : v('end') || v('start');
+        if (end < v('start')) return 'It needs to end after it starts.';
+        updateLifeEvent(e.id, {
+          name: v('name'), start: v('start'), end, kind, ongoing,
+          season: kind ? '' : v('season'), note: kind ? '' : v('note'),
+        });
+      }
       toast('Saved');
       onDone();
       return null;
@@ -163,7 +213,7 @@ function fields(type, item) {
 }
 
 /** A full-screen sheet with Save, Cancel, and optional Remove and Move. */
-function sheet({ title, sub, body, canRemove, canMove, onSave, onRemove, onMove }) {
+function sheet({ title, sub, body, canRemove, canMove, onSave, onRemove, onMove, onOpen }) {
   const opener = document.activeElement;
   const dialog = document.createElement('dialog');
   dialog.className = 'edit-sheet';
@@ -191,6 +241,7 @@ function sheet({ title, sub, body, canRemove, canMove, onSave, onRemove, onMove 
     if (opener && document.contains(opener)) opener.focus();
   };
   const form = dialog.querySelector('form');
+  onOpen?.(form);
   form.addEventListener('submit', (ev) => {
     ev.preventDefault();
     const problem = onSave(form);

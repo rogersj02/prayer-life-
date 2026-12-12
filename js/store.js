@@ -27,7 +27,7 @@
  *   prayers: [{ id, text, at, answered, answeredAt, answer, changed }],  // prayer requests
  *   prayersRemoved: ["prayer-id", ...],
  *   journey: { start: "2026-12-05", changed },   // the year-long journey (start day)
- *   lifeEvents: { list: [{ id, name, start, end, kind: ''|work|personal, ongoing }], changed },
+ *   lifeEvents: { list: [{ id, name, start, end, kind: ''|work|personal, season: ''|SEASONS key, note, ongoing }], changed },
  *               // seasons and events on the year timeline; trips are kind work/personal, `ongoing` while away
  *   counsel: { words, fruitWords, link, brought: [ids], changed },  // "For counseling" settings
  *   people: ["Grandma", ...],    // custom names added by you
@@ -41,7 +41,7 @@
  */
 
 import {
-  DEFAULT_PEOPLE, OTHER_PERSON, EVENING_PROMPTS, MOMENT_KINDS, DEFAULT_KIND, DRIVERS, REPAIR_ACTIONS, REPAIR_STATUS,
+  DEFAULT_PEOPLE, OTHER_PERSON, EVENING_PROMPTS, SEASONS, MOMENT_KINDS, DEFAULT_KIND, DRIVERS, REPAIR_ACTIONS, REPAIR_STATUS,
 } from './content.js';
 import { dayKey, addDays } from './dates.js';
 
@@ -199,7 +199,9 @@ function cleanEvents(raw) {
       .map((e) => {
         const end = DATE_PATTERN.test(e.end) && e.end >= e.start ? e.end : e.start;
         const kind = e.kind === 'work' || e.kind === 'personal' ? e.kind : '';
-        return { id: String(e.id || uid()), name: e.name.trim().slice(0, 80), start: e.start, end, kind, ongoing: Boolean(e.ongoing) };
+        const season = !kind && Object.hasOwn(SEASONS, e.season) ? e.season : '';
+        const note = typeof e.note === 'string' ? e.note.trim().slice(0, 400) : '';
+        return { id: String(e.id || uid()), name: e.name.trim().slice(0, 80), start: e.start, end, kind, season, note, ongoing: Boolean(e.ongoing) };
       })
       .sort((a, b) => a.start.localeCompare(b.start)),
     changed: Number(raw?.changed) || 0,
@@ -572,16 +574,22 @@ export function listLifeEvents() {
   return state.lifeEvents.list.map((e) => (e.ongoing ? { ...e, end: today > e.start ? today : e.start } : e));
 }
 
-export function addLifeEvent({ name, start, end, kind = '' }) {
-  state.lifeEvents = cleanEvents({ list: [...state.lifeEvents.list, { id: uid(), name, start, end, kind }], changed: Date.now() });
+export function addLifeEvent({ name, start, end, kind = '', season = '', note = '', ongoing = false }) {
+  const e = { id: uid(), name, start, end: ongoing ? start : end, kind, season, note, ongoing: Boolean(ongoing && !kind) };
+  state.lifeEvents = cleanEvents({ list: [...state.lifeEvents.list, e], changed: Date.now() });
   save();
+}
+
+/** Seasons (grief, waiting...) you're in today, oldest first. */
+export function currentSeasons(today = dayKey()) {
+  return listLifeEvents().filter((e) => e.season && e.start <= today && e.end >= today);
 }
 
 export const TRIP_NAMES = { work: 'Work trip', personal: 'Personal trip' };
 
 /** The trip you're on now, or null. */
 export function currentTrip() {
-  return listLifeEvents().find((e) => e.ongoing) || null;
+  return listLifeEvents().find((e) => e.ongoing && e.kind) || null;
 }
 
 /**
@@ -592,7 +600,7 @@ export function currentTrip() {
 export function setWhere(where) {
   const today = dayKey();
   const yesterday = addDays(today, -1);
-  const trip = state.lifeEvents.list.find((e) => e.ongoing);
+  const trip = state.lifeEvents.list.find((e) => e.ongoing && e.kind);
   if (trip?.kind === where) return;
   let list = state.lifeEvents.list;
   if (trip) {
@@ -619,7 +627,7 @@ export function tripDays() {
   return out;
 }
 
-/** Change a season or event: { name, start, end, kind }. */
+/** Change a season or event: { name, start, end, kind, season, note, ongoing }. */
 export function updateLifeEvent(id, patch) {
   state.lifeEvents = cleanEvents({
     list: state.lifeEvents.list.map((e) => (e.id === id ? { ...e, ...patch } : e)),

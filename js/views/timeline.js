@@ -6,14 +6,14 @@
  * times of year go with certain patterns. Tap any square to see what's behind it.
  */
 
-import { DRIVERS, MOMENT_KINDS } from '../content.js';
+import { DRIVERS, MOMENT_KINDS, SEASONS } from '../content.js';
 import { addDays, dayKey, formatDay, parseKey } from '../dates.js';
 import {
   addLifeEvent, listLifeEvents, listPrayers, listRepents, realDays, removeLifeEvent, tripDays,
 } from '../store.js';
 import { collectEntries, findThreads } from '../threads.js';
 import { esc, $, flash, toast } from '../dom.js';
-import { openEventEditor } from './edit.js';
+import { openEventEditor, seasonFields, stillGoingField, wireSeasonFields } from './edit.js';
 
 export const title = 'God showing up';
 export const tab = 'journey'; // part of Your year
@@ -83,9 +83,11 @@ export function render(root) {
     <section class="card" aria-labelledby="ev-label">
       <h2 class="card-label" id="ev-label">Seasons and events</h2>
       <p class="muted small">A trip, the holidays, a busy stretch at work, a hard season. They appear as bars across
-        the top of the timeline.</p>
+        the top of the timeline. Name the kind of season (grief, waiting, rest...) and its bar takes a soft colour.</p>
       ${events.length ? `<ul class="ev-list">${events.map((e) => `
-        <li><span><strong>${e.kind ? '✈ ' : ''}${esc(e.name)}</strong> <span class="muted small">${esc(rangeText(e))}${e.ongoing ? ' (now)' : ''}</span></span>
+        <li><span class="ev-what"><strong>${mark(e)}${esc(e.name)}</strong>
+            <span class="muted small">${esc(rangeText(e))}${e.season ? ` · ${esc(SEASONS[e.season].label)}` : ''}</span>
+            ${e.note ? `<span class="ev-note small">${esc(e.note)}</span>` : ''}</span>
           <span class="ev-actions"><button type="button" class="link-button" data-edit-event="${esc(e.id)}"
             aria-label="Edit ${esc(e.name)}">Edit</button>
           <button type="button" class="link-button" data-remove-event="${esc(e.id)}"
@@ -103,10 +105,12 @@ export function render(root) {
           <label for="ev-name">Name</label>
           <input id="ev-name" type="text" maxlength="80" autocomplete="off" placeholder="e.g. Christmas break" aria-describedby="ev-error">
         </div>
+        ${seasonFields('ev')}
         <div class="ev-dates">
           <div class="field"><label for="ev-start">From</label><input id="ev-start" type="date"></div>
           <div class="field"><label for="ev-end">To <span class="muted">(optional)</span></label><input id="ev-end" type="date"></div>
         </div>
+        ${stillGoingField('ev')}
         <p class="field-error" id="ev-error" aria-live="polite"></p>
         <button type="submit" class="btn btn-primary">Add to the timeline</button>
       </form>
@@ -129,18 +133,23 @@ export function render(root) {
   showDetail(root, data);
 
   const form = $('#ev-form', root);
+  wireSeasonFields(form, 'ev');
   $('#ev-start', root).value = `${year}-${String(new Date().getMonth() + 1).padStart(2, '0')}-01`;
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const kind = $('#ev-kind', root).value;
     const name = $('#ev-name', root).value.trim() || (kind === 'work' ? 'Work trip' : kind === 'personal' ? 'Personal trip' : '');
     const start = $('#ev-start', root).value;
-    const end = $('#ev-end', root).value || start;
+    const ongoing = !kind && $('#ev-ongoing', root).checked;
+    const end = ongoing ? start : $('#ev-end', root).value || start;
     const error = $('#ev-error', root);
     if (!name) { error.textContent = 'Give it a name.'; $('#ev-name', root).focus(); return; }
     if (!start) { error.textContent = 'Choose when it started.'; $('#ev-start', root).focus(); return; }
     if (end < start) { error.textContent = 'It needs to end after it starts.'; $('#ev-end', root).focus(); return; }
-    addLifeEvent({ name, start, end, kind });
+    addLifeEvent({
+      name, start, end, kind, ongoing,
+      season: kind ? '' : $('#ev-season', root).value, note: kind ? '' : $('#ev-note', root).value,
+    });
     if (start.slice(0, 4) !== String(year)) year = Number(start.slice(0, 4));
     render(root);
     flash($('#ev-status', root), `Added “${name}” to the timeline.`);
@@ -256,9 +265,9 @@ function eventRow(e) {
     const on = e.start <= mEnd && e.end >= mStart;
     const prevOn = i > 0 && e.start <= `${year}-${String(i).padStart(2, '0')}-31` && e.end >= `${year}-${String(i).padStart(2, '0')}-01`;
     const nextOn = i < 11 && e.start <= `${year}-${String(i + 2).padStart(2, '0')}-31` && e.end >= `${year}-${String(i + 2).padStart(2, '0')}-01`;
-    return `<td>${on ? `<span class="tl-bar${e.kind ? ' trip' : ''}${prevOn ? ' join-l' : ''}${nextOn ? ' join-r' : ''}"></span>` : ''}</td>`;
+    return `<td>${on ? `<span class="tl-bar${e.kind ? ' trip' : ''}${e.season ? ` season-${e.season}` : ''}${prevOn ? ' join-l' : ''}${nextOn ? ' join-r' : ''}"></span>` : ''}</td>`;
   }).join('');
-  return `<tr><th scope="row" title="${esc(rangeText(e))}"><span class="tl-label">${e.kind ? '✈ ' : ''}${esc(e.name)}</span></th>${cells}</tr>`;
+  return `<tr><th scope="row" title="${esc(rangeText(e))}"><span class="tl-label">${mark(e)}${esc(e.name)}</span></th>${cells}</tr>`;
 }
 
 function showDetail(root, data) {
@@ -401,5 +410,12 @@ function insights(data, events) {
 
 function rangeText(e) {
   const f = (k) => parseKey(k).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
-  return e.start === e.end ? f(e.start) : `${f(e.start)} to ${f(e.end)}`;
+  if (e.ongoing && !e.kind) return `since ${f(e.start)}, still going`;
+  return e.start === e.end ? f(e.start) : `${f(e.start)} to ${f(e.end)}${e.ongoing ? ' (now)' : ''}`;
+}
+
+/** A plane for a trip, a small coloured dot for a season. */
+function mark(e) {
+  if (e.kind) return '✈ ';
+  return e.season ? `<span class="season-dot season-${e.season}" aria-hidden="true"></span>` : '';
 }
