@@ -7,14 +7,14 @@
  */
 
 import { addDays, dayKey, formatDay, parseKey, relativeDay } from '../dates.js';
-import { currentSeasons, getJourney, listPrayers, listRepents, prayerRhythm, realDays, setJourneyStart } from '../store.js';
+import { getJourney, listPrayers, listRepents, prayerRhythm, realDays, setJourneyStart } from '../store.js';
 import {
   PARTS, THREADS, collectEntries, findThreads, kindLabel, recurringWords, threadVerse,
 } from '../threads.js';
-import { SEASONS } from '../content.js';
 import { esc, $ } from '../dom.js';
 import { renderCounsel } from './counsel.js';
 import { openShare } from './share.js';
+import { seasonRibbon } from './flow.js';
 
 export const title = 'Your year';
 export const tab = 'journey'; // which tab to highlight
@@ -382,19 +382,3 @@ function count(list, kind, one, many) {
   return n ? `${n} ${n === 1 ? one : many}` : '';
 }
 
-/**
- * The season you're in (grief, waiting...), as one quiet line with its verse,
- * so it's held in view without taking over the page. Set on the timeline.
- */
-function seasonRibbon() {
-  const list = currentSeasons();
-  if (!list.length) return '';
-  return `<ul class="season-ribbon" aria-label="The season you’re in">${list.map((e) => {
-    const s = SEASONS[e.season];
-    return `<li class="season-${e.season}">
-      <a href="#timeline"><span class="season-dot season-${e.season}" aria-hidden="true"></span>
-        <span><strong>${esc(s.label)}</strong> · ${esc(e.name)}
-        <span class="muted">${e.ongoing ? 'since' : 'from'} ${esc(parseKey(e.start).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }))}</span></span></a>
-      <p class="season-verse">“${esc(s.text)}” <span>${esc(s.verse)}</span></p></li>`;
-  }).join('')}</ul>`;
-}

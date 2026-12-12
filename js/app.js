@@ -5,6 +5,7 @@
  * service worker for offline use.
  */
 
+import * as home from './views/home.js';
 import * as morning from './views/morning.js';
 import * as today from './views/today.js';
 import * as evening from './views/evening.js';
@@ -13,7 +14,8 @@ import * as journal from './views/journal.js';
 import * as journey from './views/journey.js';
 import * as repair from './views/repair.js';
 import * as timeline from './views/timeline.js';
-import { seedSampleIfNeeded } from './store.js';
+import { seedSampleIfNeeded, subscribe } from './store.js';
+import { flowBar } from './views/flow.js';
 import { scheduleReminder } from './reminders.js';
 import { startSync } from './sync.js';
 import { dayKey } from './dates.js';
@@ -21,17 +23,14 @@ import { openEditor } from './views/edit.js';
 import { removeEntry } from './store.js';
 import { toast } from './dom.js';
 
-const ROUTES = { pray: morning, carry: today, work, reflect: evening, journal, journey, repair, timeline };
+const ROUTES = { home, pray: morning, carry: today, work, reflect: evening, journal, journey, repair, timeline };
 const main = document.getElementById('main');
 let currentDay = dayKey();
 let firstRender = true;
 
-/** With no screen in the URL, open the one that fits the time of day. */
+/** With no screen in the URL, open Home: it shows the day and lights up the next step. */
 function defaultRoute() {
-  const hour = new Date().getHours();
-  if (hour < 11) return 'pray';
-  if (hour >= 18) return 'reflect';
-  return 'carry';
+  return 'home';
 }
 
 function currentRoute() {
@@ -52,6 +51,7 @@ function show() {
   });
 
   view.render(main);
+  carryOutGo();
 
   // After a tab change, move focus to the new heading for screen readers,
   // and start at the top. Not on first load, so the page isn't jumpy.
@@ -60,6 +60,21 @@ function show() {
     main.querySelector('.screen-title')?.focus({ preventScroll: true });
   }
   firstRender = false;
+}
+
+/** Finish a hop from Home: focus a field or press a button on the new screen (see flow.js go()). */
+function carryOutGo() {
+  const raw = sessionStorage.getItem('safe-and-seen:go');
+  if (!raw) return;
+  sessionStorage.removeItem('safe-and-seen:go');
+  let ask = {};
+  try { ask = JSON.parse(raw); } catch { return; }
+  firstRender = true; // keep the scroll where the field is, not the top
+  requestAnimationFrame(() => {
+    if (ask.click) main.querySelector(ask.click)?.click();
+    const el = ask.focus ? main.querySelector(ask.focus) : null;
+    if (el) { el.scrollIntoView({ block: 'center' }); el.focus({ preventScroll: true }); }
+  });
 }
 
 /** Redraw the current screen in place (after an edit), keeping the scroll position. */
@@ -98,6 +113,14 @@ document.addEventListener('click', (e) => {
   removeEntry(btn.dataset.date, btn.dataset.deleteEntry);
   toast('Entry deleted');
   redraw();
+});
+
+// Keep the Morning · Today · Evening bar in step as things are saved.
+subscribe(() => {
+  const bar = main.querySelector('.flow-bar');
+  if (!bar) return;
+  const current = { pray: 'morning', carry: 'day', work: 'day', reflect: 'evening' }[currentRoute()];
+  if (current) bar.outerHTML = flowBar(current);
 });
 
 /** If the app was left open overnight, refresh so "today" is really today. */

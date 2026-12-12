@@ -10,7 +10,7 @@ import {
   addPrayer, answerPrayer, listPrayers, listRepents, prayerRhythm, realDays, removePrayer, setPrayed,
 } from '../store.js';
 import { handoff as repentHandoff } from './repair.js';
-import { renderWhere } from './where.js';
+import { flowBar, nextCard } from './flow.js';
 import { morningVerse } from '../threads.js';
 import { renderWriter } from './writer.js';
 import { esc, $, flash, toast } from '../dom.js';
@@ -22,6 +22,7 @@ export function render(root) {
   const question = pickForDay(QUESTIONS, today);
 
   root.innerHTML = `
+    ${flowBar('morning')}
     <header class="screen-head">
       <p class="eyebrow">${esc(formatDay(today))}</p>
       <h1 class="screen-title" tabindex="-1">Morning</h1>
@@ -35,8 +36,6 @@ export function render(root) {
     </figure>
 
     <div class="pray-action" id="pray-action"></div>
-
-    <div class="card" id="where-box"></div>
 
     ${verseCard(today)}
 
@@ -63,11 +62,11 @@ export function render(root) {
       <p class="status" id="prayer-status" role="status"></p>
       <p class="card-foot"><a href="#journey">See how God is answering this year →</a></p>
     </section>
+    ${nextCard('morning')}
   `;
 
   $('[data-repair-nudge]', root)?.addEventListener('click', (e) =>
     repentHandoff({ focus: e.currentTarget.dataset.repairNudge }));
-  renderWhere($('#where-box', root));
   renderAction($('#pray-action', root), today);
   renderWriter($('#morning-writer', root));
   renderPrayers(root);

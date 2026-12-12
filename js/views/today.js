@@ -8,9 +8,10 @@ import { dayKey, pickForDay, formatTime } from '../dates.js';
 import { addMoment, addPerson, allPeople, getDay, removeMoment } from '../store.js';
 import { esc, $, flash, toast } from '../dom.js';
 import { handoff as repentHandoff } from './repair.js';
-import { renderWhere } from './where.js';
+import { daySwitch, flowBar, nextCard } from './flow.js';
 
 export const title = 'Today';
+export const tab = 'carry';
 
 // Remember the last chosen person while the app is open.
 let lastWho = 'Wife';
@@ -20,12 +21,12 @@ export function render(root) {
   const verse = pickForDay(VERSES, today);
 
   root.innerHTML = `
+    ${flowBar('day')}
     <header class="screen-head">
       <p class="eyebrow">Carry it through the day</p>
       <h1 class="screen-title" tabindex="-1">Today</h1>
     </header>
-
-    <div class="card" id="where-box"></div>
+    ${daySwitch('carry')}
 
     <figure class="card verse">
       <blockquote><p>${esc(verse.text)}</p></blockquote>
@@ -87,9 +88,9 @@ export function render(root) {
       <h2 class="section-label" id="today-moments-label">Today’s moments</h2>
       <ul class="moment-list" id="today-moments"></ul>
     </section>
+    ${nextCard('day')}
   `;
 
-  renderWhere($('#where-box', root));
   renderChips(root);
   renderList(root, today);
   wireForm(root, today);

@@ -846,3 +846,78 @@ dialog.photo-viewer .viewer-close { position: fixed; top: calc(env(safe-area-ins
 .season-ribbon a strong { font-weight: 600; }
 .season-verse { margin: .15rem 0 0; font-family: var(--serif); font-style: italic; font-size: .85rem; line-height: 1.4; color: var(--ink-soft); }
 .season-verse span { font-family: var(--sans); font-style: normal; font-size: .78rem; }
+
+/* ---------- the shape of a day: step bar, Today switch, next card ---------- */
+.flow-bar { display: flex; align-items: center; gap: .4rem; margin: -.25rem 0 .9rem; }
+.flow-home { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; flex: none;
+  color: var(--ink-soft); text-decoration: none; font-size: 1.15rem; border: 1px solid var(--line); background: var(--field); }
+.flow-bar ol { list-style: none; margin: 0; padding: 0; display: flex; flex: 1; gap: .3rem; }
+.flow-bar li { flex: 1; }
+.flow-bar ol a { display: flex; align-items: center; justify-content: center; gap: .35rem; min-height: 36px; padding: 0 .4rem;
+  border-radius: 999px; font-size: .85rem; font-weight: 600; color: var(--ink-soft); text-decoration: none;
+  background: color-mix(in srgb, var(--field) 60%, transparent); border: 1px solid var(--line); }
+.flow-num { display: inline-grid; place-items: center; width: 1.25rem; height: 1.25rem; border-radius: 50%; font-size: .72rem;
+  border: 1.5px solid currentColor; }
+.flow-bar a.done { color: var(--sky-ink); }
+.flow-bar a.done .flow-num { background: var(--sky-ink); border-color: var(--sky-ink); color: var(--paper); }
+.flow-bar a[aria-current="step"] { background: var(--peach); border-color: var(--peach); color: #1d2b33; }
+.flow-bar a[aria-current="step"] .flow-num { border-color: #1d2b33; }
+.flow-bar a[aria-current="step"].done .flow-num { background: #1d2b33; color: var(--peach); }
+
+.day-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 7%, transparent); margin: .75rem 0 0; }
+.day-switch a { display: grid; place-items: center; min-height: 40px; border-radius: 999px; text-decoration: none;
+  color: var(--ink-soft); font-weight: 600; }
+.day-switch a[aria-current="page"] { background: var(--field); color: var(--ink); box-shadow: var(--shadow); }
+
+.next-card { display: grid; gap: .15rem; text-decoration: none; color: inherit;
+  border-color: color-mix(in srgb, var(--peach) 55%, var(--line)); }
+.next-card strong { color: var(--peach-ink); font-size: 1.05rem; }
+.next-eyebrow { font-size: .72rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-soft); }
+
+/* ---------- Home ---------- */
+.path { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; position: relative; }
+.path-link { display: flex; align-items: center; gap: .75rem; min-height: 60px; padding: .55rem .7rem; border-radius: 14px;
+  text-decoration: none; color: inherit; border: 1px solid var(--line); background: var(--field); }
+.path-num { display: inline-grid; place-items: center; width: 2rem; height: 2rem; flex: none; border-radius: 50%;
+  border: 1.5px solid var(--ink-soft); color: var(--ink-soft); font-weight: 700; font-size: .9rem; }
+.path-text { display: grid; flex: 1; min-width: 0; }
+.path-text strong { font-family: var(--serif); font-weight: 500; font-size: 1.1rem; }
+.path-text .small { color: var(--ink-soft); }
+.path-chev { color: var(--ink-soft); font-size: 1.4rem; }
+.path-go { flex: none; font-weight: 700; font-size: .88rem; color: #1d2b33; background: var(--peach); padding: .45rem .8rem; border-radius: 999px; }
+.path-step.done .path-num { background: var(--sky-ink); border-color: var(--sky-ink); color: var(--paper); }
+.path-step.done .path-link { background: color-mix(in srgb, var(--sky) 45%, var(--field)); }
+.path-step.next .path-link { border: 2px solid var(--peach); box-shadow: 0 4px 14px color-mix(in srgb, var(--peach) 30%, transparent); }
+.path-step.next .path-num { border-color: var(--peach-ink); color: var(--peach-ink); }
+.path-done { margin: .75rem 0 0; font-family: var(--serif); font-style: italic; color: var(--ink-soft); }
+
+.quick { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.quick-btn { font: inherit; font-weight: 600; min-height: 52px; padding: .5rem .75rem; border-radius: 14px; text-align: left;
+  border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; box-shadow: var(--shadow); }
+.quick-btn:focus-visible { outline: 3px solid var(--peach-ink); outline-offset: 2px; }
+
+.week { display: grid; grid-template-columns: repeat(7, 1fr); gap: .3rem; }
+.wk-day { font: inherit; display: grid; justify-items: center; gap: .35rem; padding: .45rem 0 .55rem; min-height: 60px;
+  border-radius: 12px; border: 1px solid transparent; background: transparent; color: var(--ink-soft); cursor: pointer; }
+.wk-day.today { border-color: var(--peach); color: var(--ink); font-weight: 700; }
+.wk-name { font-size: .8rem; }
+.wk-dots { display: grid; gap: 3px; }
+.wk-dots i, .wk-key i { display: block; width: 8px; height: 8px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 12%, transparent); }
+.wk-key i { display: inline-block; vertical-align: .05em; margin-left: .35rem; }
+.wk-dots i.on.m, .wk-key i.m { background: var(--peach); }
+.wk-dots i.on.d, .wk-key i.d { background: var(--sky-ink); }
+.wk-dots i.on.e, .wk-key i.e { background: #8b8fb5; }
+.wk-key { margin: .6rem 0 0; }
+
+.open-list { list-style: none; margin: 0; padding: 0; }
+.open-list li + li { border-top: 1px solid var(--line); }
+.open-list a { display: flex; justify-content: space-between; align-items: center; min-height: 48px; color: inherit; text-decoration: none; }
+.open-n { min-width: 1.8rem; text-align: center; font-weight: 700; padding: .1rem .5rem; border-radius: 999px;
+  background: color-mix(in srgb, var(--peach) 35%, transparent); }
+
+.year-mini { display: grid; gap: .55rem; text-decoration: none; color: inherit; }
+.year-mini .card-label { margin: 0; }
+.year-stats { display: flex; flex-wrap: wrap; gap: .25rem 1rem; color: var(--ink-soft); font-size: .92rem; }
+.year-stats strong { font-family: var(--serif); font-size: 1.35rem; color: var(--ink); font-weight: 500; }
+.year-mini .small { color: var(--peach-ink); font-weight: 600; }

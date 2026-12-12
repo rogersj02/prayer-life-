@@ -1,6 +1,6 @@
 /**
  * views/where.js — "Where am I today?" Home · Work trip · Personal trip.
- * Shown on Morning and Today. Choosing a trip starts it as a season on the
+ * Shown on Home. Choosing a trip starts it as a season on the
  * year timeline; choosing Home ends it. The timeline then compares your
  * entries at home and away.
  */

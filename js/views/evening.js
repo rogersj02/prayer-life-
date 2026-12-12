@@ -9,6 +9,7 @@ import { dayKey, formatDay } from '../dates.js';
 import { getDay, listRepents, setReflection } from '../store.js';
 import { handoff as repentHandoff } from './repair.js';
 import { esc, $, debounce, flash, toast } from '../dom.js';
+import { flowBar, nextCard } from './flow.js';
 
 export const title = 'Evening';
 
@@ -22,6 +23,7 @@ export function render(root) {
   const filed = answered.length > 0 && editingDate !== today;
 
   root.innerHTML = `
+    ${flowBar('evening')}
     <header class="screen-head">
       <p class="eyebrow">${esc(formatDay(today))}</p>
       <h1 class="screen-title" tabindex="-1">Evening</h1>
@@ -66,6 +68,7 @@ export function render(root) {
     </section>
 
     <p class="closing">${esc(CLOSING_LINE)}</p>
+    ${nextCard('evening')}
   `;
 
   $('[data-repent-open]', root).addEventListener('click', () => repentHandoff({ open: true }));

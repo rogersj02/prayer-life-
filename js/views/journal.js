@@ -36,6 +36,17 @@ export function render(root) {
     sessionStorage.removeItem('safe-and-seen:journal-section');
     section = 'days';
   }
+  // Arriving from a day on Home's week: open that day.
+  const dayWanted = sessionStorage.getItem('safe-and-seen:journal-day');
+  if (dayWanted) {
+    sessionStorage.removeItem('safe-and-seen:journal-day');
+    section = 'days';
+    filters.query = '';
+    filters.person = '';
+    opened.add(dayWanted);
+    requestAnimationFrame(() => root.querySelector(`details.day-fold[data-date="${dayWanted}"]`)
+      ?.scrollIntoView({ block: 'start' }));
+  }
   const wanted = sessionStorage.getItem('safe-and-seen:search');
   if (wanted) {
     sessionStorage.removeItem('safe-and-seen:search');

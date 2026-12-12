@@ -1,0 +1,107 @@
+/**
+ * views/flow.js — the shape of a day, shared by Home and the daily screens.
+ * A day has three steps: Morning (pray), Today (moments and work) and Evening
+ * (look back). Each daily screen shows a small step bar at the top and a
+ * "next" link at the bottom, so it's clear where you are and where to go.
+ * Also the "season you're in" line shown on Home and Your year.
+ */
+
+import { EVENING_PROMPTS, SEASONS } from '../content.js';
+import { dayKey, parseKey } from '../dates.js';
+import { currentSeasons, getDay } from '../store.js';
+import { esc } from '../dom.js';
+
+export const STEPS = [
+  { key: 'morning', route: 'pray', label: 'Morning' },
+  { key: 'day', route: 'carry', label: 'Today' },
+  { key: 'evening', route: 'reflect', label: 'Evening' },
+];
+
+/** What's been done today. */
+export function dayStatus(date = dayKey()) {
+  const d = getDay(date);
+  const counts = { moments: d.moments.length, work: d.work.length, noticed: d.noticed.length };
+  return {
+    morning: Boolean(d.prayed),
+    day: counts.moments + counts.work + counts.noticed > 0,
+    evening: EVENING_PROMPTS.some((p) => d.reflection[p.key].trim()),
+    counts,
+  };
+}
+
+/**
+ * The step to suggest now: the time of day decides, but a morning not yet
+ * prayed is still offered until early afternoon. Null when all three are done.
+ */
+export function nextStep(status = dayStatus(), hour = new Date().getHours()) {
+  if (status.morning && status.day && status.evening) return null;
+  if (hour >= 18) return status.evening ? (status.day ? null : 'day') : 'evening';
+  if (!status.morning && hour < 14) return 'morning';
+  return 'day';
+}
+
+/** The Morning · Today · Evening bar at the top of the daily screens. */
+export function flowBar(current) {
+  const st = dayStatus();
+  return `
+    <nav class="flow-bar" aria-label="Your day">
+      <a href="#home" class="flow-home" aria-label="Home">⌂</a>
+      <ol>
+        ${STEPS.map((s, i) => `
+          <li><a href="#${s.route}" class="${st[s.key] ? 'done' : ''}"${s.key === current ? ' aria-current="step"' : ''}>
+            <span class="flow-num" aria-hidden="true">${st[s.key] ? '✓' : i + 1}</span>
+            <span>${s.label}</span>${st[s.key] ? '<span class="visually-hidden"> (done)</span>' : ''}</a></li>`).join('')}
+      </ol>
+    </nav>`;
+}
+
+/** Moments | Work: the two halves of the Today step. */
+export function daySwitch(current) {
+  return `
+    <nav class="day-switch" aria-label="Today">
+      <a href="#carry"${current === 'carry' ? ' aria-current="page"' : ''}>Moments</a>
+      <a href="#work"${current === 'work' ? ' aria-current="page"' : ''}>Work</a>
+    </nav>`;
+}
+
+const NEXT = {
+  morning: { href: '#carry', label: 'Carry it into the day', sub: 'Note the moments that matter as they happen.' },
+  day: { href: '#reflect', label: 'When the day is done: Evening', sub: 'Three questions to look back with kindness.' },
+  evening: { href: '#home', label: 'Rest well', sub: 'See your day, your week and your year on Home.' },
+};
+
+/** The "what's next" link at the foot of a daily screen. */
+export function nextCard(step) {
+  const n = NEXT[step];
+  return `
+    <a class="card next-card" href="${n.href}">
+      <span class="next-eyebrow">Next</span>
+      <strong>${esc(n.label)} →</strong>
+      <span class="muted small">${esc(n.sub)}</span>
+    </a>`;
+}
+
+/** The season you're in (grief, waiting...), one quiet line each with its verse. */
+export function seasonRibbon() {
+  const list = currentSeasons();
+  if (!list.length) return '';
+  const short = (k) => parseKey(k).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  return `<ul class="season-ribbon" aria-label="The season you’re in">${list.map((e) => {
+    const s = SEASONS[e.season];
+    return `<li class="season-${e.season}">
+      <a href="#timeline"><span class="season-dot season-${e.season}" aria-hidden="true"></span>
+        <span><strong>${esc(s.label)}</strong> · ${esc(e.name)}
+        <span class="muted">${e.ongoing ? 'since' : 'from'} ${esc(short(e.start))}</span></span></a>
+      <p class="season-verse">“${esc(s.text)}” <span>${esc(s.verse)}</span></p></li>`;
+  }).join('')}</ul>`;
+}
+
+/**
+ * Ask the next screen to focus or click something once it's drawn, e.g.
+ * go('#carry', { focus: '#moment-text' }). app.js carries it out.
+ */
+export function go(hash, { focus = '', click = '' } = {}) {
+  sessionStorage.setItem('safe-and-seen:go', JSON.stringify({ focus, click }));
+  if (location.hash === hash) window.dispatchEvent(new HashChangeEvent('hashchange'));
+  else location.hash = hash;
+}

@@ -12,8 +12,10 @@ import {
 } from '../store.js';
 import { analyse, nextVerse, pickVerse, themeByKey, verseText } from '../verses.js';
 import { esc, $, flash, toast } from '../dom.js';
+import { daySwitch, flowBar, nextCard } from './flow.js';
 
 export const title = 'Work';
+export const tab = 'carry'; // the Work half of Today
 
 const SHOWN = 30;   // how many past events to list here (the Journal has them all)
 const NOTES_SHOWN = 10;
@@ -21,11 +23,13 @@ let openId = null;  // the event to show open (the one just added)
 
 export function render(root) {
   root.innerHTML = `
+    ${flowBar('day')}
     <header class="screen-head">
       <p class="eyebrow">God is already at work</p>
       <h1 class="screen-title" tabindex="-1">Work</h1>
       <p class="lede">Open what’s ahead of you at work and find a verse to carry into it.</p>
     </header>
+    ${daySwitch('work')}
 
     <form class="card work-form" id="work-form" novalidate>
       <h2 class="card-label">Open a work event</h2>
@@ -65,6 +69,7 @@ export function render(root) {
       <h2 class="section-label" id="work-list-label">Work events</h2>
       <div id="work-list"></div>
     </section>
+    ${nextCard('day')}
   `;
 
   renderList(root);
