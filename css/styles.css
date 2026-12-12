@@ -921,3 +921,10 @@ dialog.photo-viewer .viewer-close { position: fixed; top: calc(env(safe-area-ins
 .year-stats { display: flex; flex-wrap: wrap; gap: .25rem 1rem; color: var(--ink-soft); font-size: .92rem; }
 .year-stats strong { font-family: var(--serif); font-size: 1.35rem; color: var(--ink); font-weight: 500; }
 .year-mini .small { color: var(--peach-ink); font-weight: 600; }
+
+.seasons-many { border-left: 4px solid var(--season); padding: .45rem .75rem .5rem;
+  background: color-mix(in srgb, var(--season) 8%, transparent); border-radius: 0 12px 12px 0; }
+.seasons-many ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .15rem; }
+.seasons-many li { border: 0; padding: 0; background: none; }
+.seasons-head { margin: 0 0 .2rem; font-size: .72rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-soft); }
+.seasons-many .season-verse { margin-top: .35rem; }

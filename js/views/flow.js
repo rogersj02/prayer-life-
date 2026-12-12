@@ -7,7 +7,7 @@
  */
 
 import { EVENING_PROMPTS, SEASONS } from '../content.js';
-import { dayKey, parseKey } from '../dates.js';
+import { dayKey, parseKey, pickForDay } from '../dates.js';
 import { currentSeasons, getDay } from '../store.js';
 import { esc } from '../dom.js';
 
@@ -81,19 +81,30 @@ export function nextCard(step) {
     </a>`;
 }
 
-/** The season you're in (grief, waiting...), one quiet line each with its verse. */
+/**
+ * The seasons you're in (grief, growth...). One season: a quiet line with its
+ * verse. Two or more at once: one compact card, a line for each, and one of
+ * their verses, a different one each day, so together they don't take over.
+ */
 export function seasonRibbon() {
   const list = currentSeasons();
   if (!list.length) return '';
   const short = (k) => parseKey(k).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
-  return `<ul class="season-ribbon" aria-label="The season you’re in">${list.map((e) => {
-    const s = SEASONS[e.season];
-    return `<li class="season-${e.season}">
-      <a href="#timeline"><span class="season-dot season-${e.season}" aria-hidden="true"></span>
-        <span><strong>${esc(s.label)}</strong> · ${esc(e.name)}
-        <span class="muted">${e.ongoing ? 'since' : 'from'} ${esc(short(e.start))}</span></span></a>
-      <p class="season-verse">“${esc(s.text)}” <span>${esc(s.verse)}</span></p></li>`;
-  }).join('')}</ul>`;
+  const line = (e) => `<a href="#timeline"><span class="season-dot season-${e.season}" aria-hidden="true"></span>
+    <span><strong>${esc(SEASONS[e.season].label)}</strong> · ${esc(e.name)}
+    <span class="muted">${e.ongoing ? 'since' : 'from'} ${esc(short(e.start))}</span></span></a>`;
+  const verse = (s) => `<p class="season-verse">“${esc(s.text)}” <span>${esc(s.verse)}</span></p>`;
+  if (list.length === 1) {
+    const e = list[0];
+    return `<ul class="season-ribbon" aria-label="The season you’re in">
+      <li class="season-${e.season}">${line(e)}${verse(SEASONS[e.season])}</li></ul>`;
+  }
+  const kinds = [...new Set(list.map((e) => e.season))];
+  const today = pickForDay(kinds, dayKey());
+  return `<section class="season-ribbon seasons-many season-${today}" aria-label="The seasons you’re in">
+    <p class="seasons-head">Seasons you’re in, together</p>
+    <ul>${list.map((e) => `<li>${line(e)}</li>`).join('')}</ul>
+    ${verse(SEASONS[today])}</section>`;
 }
 
 /**
