@@ -9,7 +9,7 @@
  * When you change any app file, bump VERSION so phones pick up the update.
  */
 
-const VERSION = 'v39';
+const VERSION = 'v40';
 const SHELL_CACHE = `safe-and-seen-shell-${VERSION}`;
 const FONT_CACHE = 'safe-and-seen-fonts';
 

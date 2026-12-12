@@ -76,7 +76,7 @@ export const DEFAULT_KIND = 'noted';
 
 /** Evening reflection prompts. `key` is the storage field name. */
 export const EVENING_PROMPTS = [
-  { key: 'safety', label: 'Where did I find safety today, or offer it to someone?' },
+  { key: 'safety', label: 'Where did I give safety today, and where did I find it?' },
   { key: 'closed', label: 'Where did I close a door, or rush to fix?' },
   { key: 'melody', label: 'What did I notice about someone’s melody?' },
 ];
