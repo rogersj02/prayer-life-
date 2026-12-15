@@ -12,7 +12,7 @@
  */
 
 import { VERSES, findWords } from './verses.js';
-import { EVENING_PROMPTS } from './content.js';
+import { EVENING_PROMPTS, SEASONS, VERSES as DAY_VERSES } from './content.js';
 import { addDays, dayKey, dayNumber } from './dates.js';
 
 /** Extra verses (NIV) used only here, many of them the anchor verses of "Leaving a Legacy". */
@@ -67,6 +67,15 @@ const MORE_VERSES = {
 
 export function threadVerse(ref) {
   return MORE_VERSES[ref] || VERSES[ref] || '';
+}
+
+/** Every verse the app knows, as [{ ref, text }], for finding one to stay with. */
+export function libraryVerses() {
+  const all = new Map();
+  for (const [ref, text] of [...Object.entries(VERSES), ...Object.entries(MORE_VERSES)]) all.set(ref, text);
+  for (const v of DAY_VERSES) if (!all.has(v.ref)) all.set(v.ref, v.text);
+  for (const s of Object.values(SEASONS)) if (!all.has(s.verse)) all.set(s.verse, s.text);
+  return [...all.entries()].map(([ref, text]) => ({ ref, text }));
 }
 
 /** The book's four parts, used to group the areas. */

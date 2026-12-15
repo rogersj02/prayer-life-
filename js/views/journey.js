@@ -14,7 +14,7 @@ import {
 import { esc, $ } from '../dom.js';
 import { renderCounsel } from './counsel.js';
 import { openShare } from './share.js';
-import { seasonRibbon } from './flow.js';
+import { growthRibbon, seasonRibbon } from './flow.js';
 
 export const title = 'Your year';
 export const tab = 'journey'; // which tab to highlight
@@ -71,6 +71,7 @@ export function render(root) {
     </header>
 
     ${seasonRibbon()}
+    ${growthRibbon()}
 
     <p><a class="btn btn-primary btn-wide btn-god" href="#timeline">✦ God showing up this year</a></p>
 

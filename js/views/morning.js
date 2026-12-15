@@ -10,7 +10,7 @@ import {
   addPrayer, answerPrayer, listPrayers, listRepents, prayerRhythm, realDays, removePrayer, setPrayed,
 } from '../store.js';
 import { handoff as repentHandoff } from './repair.js';
-import { flowBar, nextCard } from './flow.js';
+import { dwellCard, flowBar, nextCard } from './flow.js';
 import { morningVerse } from '../threads.js';
 import { renderWriter } from './writer.js';
 import { esc, $, flash, toast } from '../dom.js';
@@ -38,6 +38,8 @@ export function render(root) {
     <div class="pray-action" id="pray-action"></div>
 
     ${verseCard(today)}
+
+    ${dwellCard()}
 
     ${repairNudge(today)}
 

@@ -60,6 +60,7 @@ function blankState() {
     prayersRemoved: [],
     journey: { start: null, changed: 0 },
     lifeEvents: { list: [], changed: 0 },
+    dwell: { list: [], changed: 0 },
     counsel: blankCounsel(),
     people: [],
     peopleUpdatedAt: 0,
@@ -208,6 +209,29 @@ function cleanEvents(raw) {
   };
 }
 
+/** Staying with a verse for several days: one at a time is active. */
+function cleanDwell(raw) {
+  const list = Array.isArray(raw?.list) ? raw.list : [];
+  const str = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
+  return {
+    list: list
+      .filter((d) => d && typeof d.ref === 'string' && d.ref.trim() && DATE_PATTERN.test(d.start))
+      .map((d) => {
+        const notes = {};
+        for (const [k, v] of Object.entries(d.notes || {})) if (/^\d+$/.test(k) && typeof v === 'string' && v.trim()) notes[k] = v.slice(0, 3000);
+        return {
+          id: String(d.id || uid()), ref: d.ref.trim().slice(0, 60), text: str(d.text, 1500), why: str(d.why, 200),
+          start: d.start, length: Math.min(30, Math.max(3, Number(d.length) || 7)), notes,
+          learning: str(d.learning, 1500), focus: Boolean(d.focus),
+          status: ['active', 'done', 'aside'].includes(d.status) ? d.status : 'active',
+          finished: DATE_PATTERN.test(d.finished) ? d.finished : '',
+        };
+      })
+      .sort((a, b) => a.start.localeCompare(b.start)),
+    changed: Number(raw?.changed) || 0,
+  };
+}
+
 function cleanJourney(raw) {
   const start = typeof raw?.start === 'string' && DATE_PATTERN.test(raw.start) ? raw.start : null;
   return { start, changed: Number(raw?.changed) || 0 };
@@ -240,6 +264,7 @@ function load() {
     state.prayersRemoved = Array.isArray(saved.prayersRemoved) ? saved.prayersRemoved.map(String) : [];
     state.journey = cleanJourney(saved.journey);
     state.lifeEvents = cleanEvents(saved.lifeEvents);
+    state.dwell = cleanDwell(saved.dwell);
     state.counsel = cleanCounsel(saved.counsel);
     state.settings = { ...state.settings, ...(saved.settings || {}) };
     for (const [date, raw] of Object.entries(saved.days || {})) {
@@ -641,6 +666,59 @@ export function removeLifeEvent(id) {
   save();
 }
 
+/* ---------- staying with a verse ---------- */
+
+export function listDwell() {
+  return state.dwell.list;
+}
+
+/** The verse you're staying with now, or null. */
+export function activeDwell() {
+  return state.dwell.list.find((d) => d.status === 'active') || null;
+}
+
+/** Learnings you chose to hold as a growth focus. */
+export function growthFocus() {
+  return state.dwell.list.filter((d) => d.focus && d.learning.trim());
+}
+
+function changeDwell(fn) {
+  state.dwell = cleanDwell({ list: fn(state.dwell.list), changed: Date.now() });
+  save();
+}
+
+/** Start staying with a verse. One at a time: any other in progress is set aside (kept, with its notes). */
+export function startDwell({ ref, text, why = '', length = 7 }) {
+  const id = uid();
+  changeDwell((list) => [
+    ...list.map((d) => (d.status === 'active' ? { ...d, status: 'aside' } : d)),
+    { id, ref, text, why, length, start: dayKey(), notes: {}, status: 'active' },
+  ]);
+  return id;
+}
+
+/** Pick a set-aside verse back up. */
+export function resumeDwell(id) {
+  changeDwell((list) => list.map((d) => (d.id === id ? { ...d, status: 'active' }
+    : d.status === 'active' ? { ...d, status: 'aside' } : d)));
+}
+
+export function setDwellNote(id, step, text) {
+  changeDwell((list) => list.map((d) => (d.id === id ? { ...d, notes: { ...d.notes, [step]: text } } : d)));
+}
+
+export function updateDwell(id, patch) {
+  changeDwell((list) => list.map((d) => (d.id === id ? { ...d, ...patch } : d)));
+}
+
+export function finishDwell(id, { learning, focus }) {
+  changeDwell((list) => list.map((d) => (d.id === id ? { ...d, learning, focus, status: 'done', finished: dayKey() } : d)));
+}
+
+export function removeDwell(id) {
+  changeDwell((list) => list.filter((d) => d.id !== id));
+}
+
 /* ---------- the year journey ---------- */
 
 /** All real (non-sample) days, oldest first. */
@@ -935,7 +1013,7 @@ export function exportJSON() {
     { app: 'safe-and-seen', exportedAt: new Date().toISOString(), version: 1,
       people: state.people, days: state.days,
       prayers: state.prayers, prayersRemoved: state.prayersRemoved, journey: state.journey,
-      counsel: state.counsel, lifeEvents: state.lifeEvents },
+      counsel: state.counsel, lifeEvents: state.lifeEvents, dwell: state.dwell },
     null,
     2,
   );
@@ -985,6 +1063,8 @@ export function importJSON(text) {
   if (theirCounsel.changed > state.counsel.changed) state.counsel = theirCounsel;
   const theirEvents = cleanEvents(data.lifeEvents);
   if (theirEvents.changed > state.lifeEvents.changed) state.lifeEvents = theirEvents;
+  const theirDwell = cleanDwell(data.dwell);
+  if (theirDwell.changed > state.dwell.changed) state.dwell = theirDwell;
   state.seeded = true;
   save();
   return { days: newDays, moments: newMoments };
@@ -1002,7 +1082,7 @@ export function syncSnapshot() {
   return {
     v: 1, days, people: [...state.people], peopleUpdatedAt: state.peopleUpdatedAt,
     prayers: state.prayers, prayersRemoved: state.prayersRemoved, journey: state.journey,
-    counsel: state.counsel, lifeEvents: state.lifeEvents,
+    counsel: state.counsel, lifeEvents: state.lifeEvents, dwell: state.dwell,
   };
 }
 
@@ -1050,6 +1130,11 @@ export function mergeSnapshot(remote) {
   const theirEvents = cleanEvents(remote.lifeEvents);
   if (theirEvents.changed > state.lifeEvents.changed) {
     state.lifeEvents = theirEvents;
+    changed = true;
+  }
+  const theirDwell = cleanDwell(remote.dwell);
+  if (theirDwell.changed > state.dwell.changed) {
+    state.dwell = theirDwell;
     changed = true;
   }
 

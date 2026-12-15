@@ -14,6 +14,7 @@ import * as journal from './views/journal.js';
 import * as journey from './views/journey.js';
 import * as repair from './views/repair.js';
 import * as timeline from './views/timeline.js';
+import * as dwell from './views/dwell.js';
 import { seedSampleIfNeeded, subscribe } from './store.js';
 import { flowBar } from './views/flow.js';
 import { scheduleReminder } from './reminders.js';
@@ -23,7 +24,7 @@ import { openEditor } from './views/edit.js';
 import { removeEntry } from './store.js';
 import { toast } from './dom.js';
 
-const ROUTES = { home, pray: morning, carry: today, work, reflect: evening, journal, journey, repair, timeline };
+const ROUTES = { home, pray: morning, carry: today, work, reflect: evening, journal, journey, repair, timeline, dwell };
 const main = document.getElementById('main');
 let currentDay = dayKey();
 let firstRender = true;

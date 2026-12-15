@@ -9,7 +9,7 @@ import { addDays, dayKey, formatDay, parseKey } from '../dates.js';
 import { getDay, getJourney, listPrayers, listRepents, realDays } from '../store.js';
 import { collectEntries } from '../threads.js';
 import { esc, $ } from '../dom.js';
-import { STEPS, dayStatus, go, nextStep, seasonRibbon } from './flow.js';
+import { STEPS, dayStatus, dwellCard, go, growthRibbon, nextStep, seasonRibbon } from './flow.js';
 import { renderWhere } from './where.js';
 
 export const title = 'Home';
@@ -38,6 +38,7 @@ export function render(root) {
     </header>
 
     ${seasonRibbon()}
+    ${growthRibbon()}
 
     <section class="card day-path" aria-labelledby="path-label">
       <h2 class="card-label" id="path-label">Your day</h2>
@@ -46,6 +47,8 @@ export function render(root) {
       </ol>
       ${next ? '' : '<p class="path-done">All three done today. Rest well: they are new every morning.</p>'}
     </section>
+
+    ${dwellCard()}
 
     <section aria-labelledby="quick-label">
       <h2 class="section-label" id="quick-label">Note something now</h2>

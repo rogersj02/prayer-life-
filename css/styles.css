@@ -928,3 +928,50 @@ dialog.photo-viewer .viewer-close { position: fixed; top: calc(env(safe-area-ins
 .seasons-many li { border: 0; padding: 0; background: none; }
 .seasons-head { margin: 0 0 .2rem; font-size: .72rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-soft); }
 .seasons-many .season-verse { margin-top: .35rem; }
+
+/* ---------- stay with a verse ---------- */
+.dwell-card { display: grid; gap: .3rem; text-decoration: none; color: inherit;
+  border-color: color-mix(in srgb, var(--sky-ink) 40%, var(--line)); }
+.dwell-card strong { color: var(--peach-ink); }
+.dwell-card-text { font-family: var(--serif); font-style: italic; line-height: 1.45; }
+.dwell-invite strong { font-size: 1.05rem; }
+.dwell-verse .verse blockquote p { font-size: 1.35rem; line-height: 1.5; }
+.dwell-why { margin: 0 0 .25rem; }
+.dwell-tools { display: flex; flex-wrap: wrap; gap: .5rem; margin: .75rem 0 .25rem; }
+.dwell-tools .btn { text-decoration: none; }
+.dwell-days { list-style: none; padding: 0; margin: 0; display: flex; gap: .4rem; flex-wrap: wrap; justify-content: center; }
+.dwell-days button { font: inherit; width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid var(--line);
+  background: var(--field); color: var(--ink-soft); font-weight: 700; cursor: pointer; }
+.dwell-days button.done { background: var(--sky-ink); border-color: var(--sky-ink); color: var(--paper); }
+.dwell-days button.here { border: 2.5px solid var(--peach); color: var(--ink); }
+.dwell-days button:disabled { opacity: .45; cursor: default; }
+.dwell-title { font-size: 1.45rem; margin: .1rem 0 .4rem; }
+.dwell-title:focus { outline: none; }
+.dwell-prompts { padding-left: 1.2rem; margin: .5rem 0 .9rem; display: grid; gap: .3rem; font-weight: 600; }
+.dwell-form { display: grid; gap: .6rem; }
+.dwell-form textarea { width: 100%; }
+.field-label { font-weight: 600; }
+.dwell-context { background: color-mix(in srgb, var(--sky) 55%, transparent); border-radius: 12px; padding: .75rem .9rem; margin: .5rem 0; }
+.dwell-context dl { margin: 0 0 .5rem; display: grid; gap: .1rem; }
+.dwell-context dt { font-size: .72rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-soft); margin-top: .35rem; }
+.dwell-context dd { margin: 0; }
+.dwell-journal { margin: .25rem 0 .5rem; }
+.dwell-actions { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; }
+.dwell-sug .verse { margin: .4rem 0 .8rem; }
+.dwell-found { list-style: none; padding: 0; margin: .5rem 0; display: grid; gap: .4rem; }
+.dwell-pick { font: inherit; text-align: left; width: 100%; display: grid; gap: .15rem; padding: .6rem .75rem; border-radius: 12px;
+  border: 1px solid var(--line); background: var(--field); color: var(--ink); cursor: pointer; }
+.dwell-pick span { color: var(--ink-soft); font-size: .92rem; }
+.dwell-own { margin-top: .75rem; }
+.dwell-own summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
+.dwell-past summary { display: grid; gap: .2rem; cursor: pointer; }
+.dwell-learn { font-family: var(--serif); font-style: italic; color: var(--ink-soft); }
+.dwell-note { white-space: pre-wrap; margin: .15rem 0 .6rem; }
+.verse-text { font-family: var(--serif); font-style: italic; }
+.focus-list { list-style: none; padding: 0; margin: 0; display: grid; gap: .75rem; }
+.focus-list p { margin: 0; }
+.focus-list li > p:first-child { font-family: var(--serif); }
+.growth-ribbon { display: grid; gap: .2rem; margin: 0 0 1rem; padding: .45rem .75rem; text-decoration: none; color: inherit;
+  border-left: 4px solid var(--season-growth); border-radius: 0 12px 12px 0; background: color-mix(in srgb, var(--season-growth) 9%, transparent); }
+.growth-line { font-family: var(--serif); line-height: 1.4; }
+.growth-line .muted { font-family: var(--sans); }

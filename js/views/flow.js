@@ -8,7 +8,8 @@
 
 import { EVENING_PROMPTS, SEASONS } from '../content.js';
 import { dayKey, parseKey, pickForDay } from '../dates.js';
-import { currentSeasons, getDay } from '../store.js';
+import { activeDwell, currentSeasons, getDay, growthFocus } from '../store.js';
+import { stepFor } from '../dwell-content.js';
 import { esc } from '../dom.js';
 
 export const STEPS = [
@@ -105,6 +106,34 @@ export function seasonRibbon() {
     <p class="seasons-head">Seasons you’re in, together</p>
     <ul>${list.map((e) => `<li>${line(e)}</li>`).join('')}</ul>
     ${verse(SEASONS[today])}</section>`;
+}
+
+/** The verse you're staying with and today's step, or an invitation to choose one. */
+export function dwellCard() {
+  const d = activeDwell();
+  if (!d) {
+    return `<a class="card dwell-card dwell-invite" href="#dwell">
+      <span class="next-eyebrow">Go deeper</span>
+      <strong>Stay with a verse for a week →</strong>
+      <span class="muted small">One verse, a different way into it each day, chosen from what you’ve been writing.</span></a>`;
+  }
+  let at = d.length - 1;
+  for (let i = 0; i < d.length; i += 1) if (!d.notes[i]?.trim()) { at = i; break; }
+  const text = d.text.length > 140 ? `${d.text.slice(0, 137).trimEnd()}…` : d.text;
+  return `<a class="card dwell-card" href="#dwell">
+    <span class="next-eyebrow">Staying with ${esc(d.ref)} · day ${at + 1} of ${d.length}</span>
+    <span class="dwell-card-text">“${esc(text)}”</span>
+    <strong>Today: ${esc(stepFor(d.length, at).title)} →</strong></a>`;
+}
+
+/** What you chose to keep growing in this season (from a verse you stayed with). */
+export function growthRibbon() {
+  const list = growthFocus();
+  if (!list.length) return '';
+  return `<a class="growth-ribbon" href="#dwell" aria-label="Growing in, this season">
+    <span class="seasons-head">Growing in</span>
+    ${list.map((d) => `<span class="growth-line">${esc(d.learning.length > 140 ? `${d.learning.slice(0, 137).trimEnd()}…` : d.learning)}
+      <span class="muted small">${esc(d.ref)}</span></span>`).join('')}</a>`;
 }
 
 /**
