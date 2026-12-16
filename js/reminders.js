@@ -8,8 +8,7 @@
  * also offer a calendar file (.ics) with a repeating morning alarm.
  */
 
-import { getSettings, prayerRhythm } from './store.js';
-import { prayerForDay } from './content.js';
+import { getSettings, prayerForDay, prayerRhythm } from './store.js';
 import { dayKey } from './dates.js';
 
 let timer = null;

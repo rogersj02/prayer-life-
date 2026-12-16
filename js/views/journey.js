@@ -7,7 +7,7 @@
  */
 
 import { addDays, dayKey, formatDay, parseKey, relativeDay } from '../dates.js';
-import { getJourney, listPrayers, listRepents, prayerRhythm, realDays, setJourneyStart } from '../store.js';
+import { getJourney, listPrayers, listRepents, prayedName, prayerRhythm, realDays, setJourneyStart } from '../store.js';
 import {
   PARTS, THREADS, collectEntries, findThreads, kindLabel, recurringWords, threadVerse,
 } from '../threads.js';
@@ -15,7 +15,7 @@ import { esc, $ } from '../dom.js';
 import { renderCounsel } from './counsel.js';
 import { openShare } from './share.js';
 import { growthRibbon, seasonRibbon } from './flow.js';
-import { MOMENT_KINDS, prayerForDay } from '../content.js';
+import { MOMENT_KINDS } from '../content.js';
 import { countKinds } from '../moment-kinds.js';
 
 /**
@@ -87,7 +87,7 @@ export function render(root) {
     open: { label: 'Still praying for', empty: 'Add what you’re praying for on the Morning screen.',
       items: newest(open.map((p) => ({ date: dayKey(new Date(p.at)), at: p.at, kind: 'prayer', text: p.text }))) },
     prayed: { label: 'Mornings prayed', empty: 'Pray the day’s prayer on the Morning screen.',
-      items: newest(prayedDays.map((d) => ({ date: d.date, kind: 'prayed', text: `Prayed the ${prayerForDay(d.date).name}` }))) },
+      items: newest(prayedDays.map((d) => ({ date: d.date, kind: 'prayed', text: `Prayed: ${prayedName(d)}` }))) },
     work: { label: 'Work events', empty: 'Open a work event on the Work screen.',
       items: newest(entries.filter((e) => e.kind === 'work')) },
     written: { label: 'Things written', empty: 'Everything you write gathers here.', items: newest(entries) },

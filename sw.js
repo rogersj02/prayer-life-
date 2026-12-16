@@ -50,6 +50,7 @@ const SHELL = [
   './js/views/flow.js',
   './js/views/home.js',
   './js/views/dwell.js',
+  './js/views/prayers.js',
   './js/dwell-content.js',
   './js/views/share.js',
   './js/views/timeline.js',

@@ -6,10 +6,10 @@
  * times of year go with certain patterns. Tap any square to see what's behind it.
  */
 
-import { DRIVERS, SEASONS, prayerForDay } from '../content.js';
+import { DRIVERS, SEASONS } from '../content.js';
 import { addDays, dayKey, formatDay, parseKey } from '../dates.js';
 import {
-  addLifeEvent, listLifeEvents, listPrayers, listRepents, realDays, removeLifeEvent, tripDays,
+  addLifeEvent, listLifeEvents, listPrayers, listRepents, prayedName, realDays, removeLifeEvent, tripDays,
 } from '../store.js';
 import { collectEntries, findThreads } from '../threads.js';
 import { esc, $, flash, toast } from '../dom.js';
@@ -194,7 +194,7 @@ function gather(y) {
     if (e.kind === 'answered') ans.months[month(e.date)].push(e);
     if (e.showedUp === 'prayedfor') prayedFor.months[month(e.date)].push({ ...e, text: `${e.who}: ${e.text}` });
   }
-  for (const d of days) if (d.prayed && d.date >= start && d.date <= end) prayed.months[month(d.date)].push({ date: d.date, kind: 'prayed', text: `Prayed the ${prayerForDay(d.date).name}` });
+  for (const d of days) if (d.prayed && d.date >= start && d.date <= end) prayed.months[month(d.date)].push({ date: d.date, kind: 'prayed', text: `Prayed: ${prayedName(d)}` });
 
   const repents = listRepents();
   const rep = new Map();

@@ -9,7 +9,7 @@
  *   version: 1,
  *   days: {
  *     "2026-12-04": {
- *       date, prayed, prayedAt,
+ *       date, prayed, prayedAt, prayedName,   // prayedName = which morning prayer it was
  *       moments: [{ id, who, text, note, kind (see MOMENT_KINDS; the first choice), kinds? (every choice, newer moments), at }],
  *       work: [{ id, title, context, verse, theme, at }],  // work events and their verse
  *       noticed: [{ id, text, at }],    // "where God showed up" notes
@@ -26,6 +26,9 @@
  *   },
  *   prayers: [{ id, text, at, answered, answeredAt, answer, changed }],  // prayer requests
  *   prayersRemoved: ["prayer-id", ...],
+ *   myPrayers: [{ id, name, text, source, at, changed }],  // morning prayers you added
+ *   myPrayersRemoved: ["id", ...],
+ *   rotation: { order: [ids], from, off: [ids], changed },  // order[0] is the prayer for the day `from`
  *   journey: { start: "2026-12-05", changed },   // the year-long journey (start day)
  *   lifeEvents: { list: [{ id, name, start, end, kind: ''|work|personal, season: ''|SEASONS key, note, ongoing }], changed },
  *               // seasons and events on the year timeline; trips are kind work/personal, `ongoing` while away
@@ -41,9 +44,9 @@
  */
 
 import {
-  DEFAULT_PEOPLE, OTHER_PERSON, EVENING_PROMPTS, SEASONS, MOMENT_KINDS, DEFAULT_KIND, cleanKinds, momentKinds, DRIVERS, REPAIR_ACTIONS, REPAIR_STATUS,
+  PRAYERS, DEFAULT_PEOPLE, OTHER_PERSON, EVENING_PROMPTS, SEASONS, MOMENT_KINDS, DEFAULT_KIND, cleanKinds, momentKinds, DRIVERS, REPAIR_ACTIONS, REPAIR_STATUS,
 } from './content.js';
-import { dayKey, addDays } from './dates.js';
+import { dayKey, addDays, dayNumber } from './dates.js';
 
 const STORAGE_KEY = 'safe-and-seen:v1';
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -58,6 +61,9 @@ function blankState() {
     days: {},
     prayers: [],
     prayersRemoved: [],
+    myPrayers: [],
+    myPrayersRemoved: [],
+    rotation: blankRotation(),
     journey: { start: null, changed: 0 },
     lifeEvents: { list: [], changed: 0 },
     dwell: { list: [], changed: 0 },
@@ -74,6 +80,7 @@ function blankDay(date) {
     date,
     prayed: false,
     prayedAt: null,
+    prayedName: '',
     moments: [],
     work: [],
     noticed: [],
@@ -91,6 +98,7 @@ function cleanDay(date, raw = {}) {
   const day = blankDay(date);
   day.prayed = Boolean(raw.prayed);
   day.prayedAt = raw.prayedAt || null;
+  day.prayedName = day.prayed && typeof raw.prayedName === 'string' ? raw.prayedName.slice(0, 80) : '';
   day.moments = Array.isArray(raw.moments)
     ? raw.moments
         .filter((m) => m && typeof m.text === 'string')
@@ -179,6 +187,48 @@ function cleanPrayers(list) {
     }));
 }
 
+/** Morning prayers you added yourself. */
+function cleanMyPrayers(list) {
+  if (!Array.isArray(list)) return [];
+  const builtIn = new Set(PRAYERS.map((p) => p.id));
+  return list
+    .filter((p) => p && p.id && !builtIn.has(String(p.id)) && typeof p.text === 'string' && p.text.trim())
+    .map((p) => ({
+      id: String(p.id),
+      name: (typeof p.name === 'string' && p.name.trim().slice(0, 80)) || 'My prayer',
+      text: p.text.slice(0, 5000),
+      source: typeof p.source === 'string' ? p.source.slice(0, 160) : '',
+      at: p.at || new Date().toISOString(),
+      changed: Number(p.changed) || 0,
+    }));
+}
+
+const ids = (v) => (Array.isArray(v) ? [...new Set(v.map(String))] : []);
+
+/** To start with, the two built-in prayers take turns. */
+function blankRotation() {
+  return { order: ['suscipe', 'yielding'], from: '2026-12-17', off: [], changed: 0 };
+}
+
+function cleanRotation(raw) {
+  if (!raw || !DATE_PATTERN.test(raw.from)) return blankRotation();
+  return { order: ids(raw.order), from: raw.from, off: ids(raw.off), changed: Number(raw.changed) || 0 };
+}
+
+/**
+ * Fold in morning prayers from a backup or another device: all of both (minus
+ * removed), the latest copy of each, and whichever rotation was set last.
+ */
+function mergeMyPrayers(data) {
+  const before = JSON.stringify([state.myPrayers, state.myPrayersRemoved, state.rotation]);
+  const removed = new Set([...state.myPrayersRemoved, ...ids(data.myPrayersRemoved)]);
+  state.myPrayers = unionLatest(state.myPrayers, cleanMyPrayers(data.myPrayers), removed).list;
+  state.myPrayersRemoved = [...removed];
+  const theirs = cleanRotation(data.rotation);
+  if (theirs.changed > state.rotation.changed) state.rotation = theirs;
+  return JSON.stringify([state.myPrayers, state.myPrayersRemoved, state.rotation]) !== before;
+}
+
 function blankCounsel() {
   return { words: [], fruitWords: [], link: '', brought: [], changed: 0 };
 }
@@ -264,6 +314,9 @@ function load() {
     state.peopleUpdatedAt = Number(saved.peopleUpdatedAt) || 0;
     state.prayers = cleanPrayers(saved.prayers);
     state.prayersRemoved = Array.isArray(saved.prayersRemoved) ? saved.prayersRemoved.map(String) : [];
+    state.myPrayers = cleanMyPrayers(saved.myPrayers);
+    state.myPrayersRemoved = ids(saved.myPrayersRemoved);
+    state.rotation = cleanRotation(saved.rotation);
     state.journey = cleanJourney(saved.journey);
     state.lifeEvents = cleanEvents(saved.lifeEvents);
     state.dwell = cleanDwell(saved.dwell);
@@ -371,6 +424,7 @@ function mergeDay(mine, theirs) {
   if (tp > mp || (tp === 0 && mp === 0 && theirs.prayed && !mine.prayed)) {
     mine.prayed = theirs.prayed;
     mine.prayedAt = theirs.prayedAt;
+    mine.prayedName = theirs.prayedName;
     mine.changed.prayed = Math.max(mp, tp);
   }
 
@@ -466,6 +520,7 @@ export function setPrayed(date, prayed) {
   const day = ensureDay(date);
   day.prayed = prayed;
   day.prayedAt = prayed ? new Date().toISOString() : null;
+  day.prayedName = prayed ? prayerForDay(date).name : '';
   day.changed.prayed = Date.now();
   save();
 }
@@ -600,6 +655,99 @@ export function removePrayer(id) {
   state.prayers = state.prayers.filter((p) => p.id !== id);
   if (!state.prayersRemoved.includes(id)) state.prayersRemoved.push(id);
   save();
+}
+
+/* ---------- morning prayers, taking turns ---------- */
+
+/**
+ * Every morning prayer, built in and your own, as
+ * { id, name, stanzas, source, mine, on } (on = it takes a turn).
+ */
+export function listMorningPrayers() {
+  const { off } = state.rotation;
+  return [
+    ...PRAYERS.map((p) => ({ ...p, mine: false, on: !off.includes(p.id) })),
+    ...state.myPrayers.map((p) => ({
+      id: p.id, name: p.name, text: p.text, source: p.source, mine: true, on: !off.includes(p.id),
+      stanzas: p.text.trim().split(/\n\s*\n/).map((s) => s.trim()),
+    })),
+  ];
+}
+
+/** Ids in turn order: the saved order, plus any that arrived from another device. */
+function turnOrder() {
+  const on = listMorningPrayers().filter((p) => p.on).map((p) => p.id);
+  const order = state.rotation.order.filter((id) => on.includes(id));
+  return [...order, ...on.filter((id) => !order.includes(id))];
+}
+
+/** The prayer whose turn it is on a day. */
+export function prayerForDay(key) {
+  const order = turnOrder();
+  const all = listMorningPrayers();
+  if (!order.length) return all[0]; // never empty: the app won't switch the last one off
+  const n = (dayNumber(key) - dayNumber(state.rotation.from)) % order.length;
+  return all.find((p) => p.id === order[(n + order.length) % order.length]);
+}
+
+/** Which prayer was prayed on a past day. Days from before prayers took turns were the Yielding Prayer. */
+export function prayedName(day) {
+  return day.prayedName || PRAYERS[0].name;
+}
+
+/** Today's order, starting with today's prayer, so a change never swaps the one you're on. */
+function orderFromToday() {
+  const order = turnOrder();
+  const i = Math.max(0, order.indexOf(prayerForDay(dayKey()).id));
+  return [...order.slice(i), ...order.slice(0, i)];
+}
+
+function setRotation(order, off = state.rotation.off) {
+  state.rotation = { order, off, from: dayKey(), changed: Date.now() };
+}
+
+/** Put a prayer next in line: tomorrow, or after others you added today. */
+function queueNext(order, id) {
+  const addedToday = (x) => state.myPrayers.some((p) => p.id === x && dayKey(new Date(p.at)) === dayKey());
+  let i = 1;
+  while (i < order.length && addedToday(order[i])) i += 1;
+  return [...order.slice(0, i), id, ...order.slice(i)];
+}
+
+export function addMyPrayer({ name, text, source = '' }) {
+  const order = orderFromToday();
+  const [prayer] = cleanMyPrayers([{ id: uid(), name, text: text.trim(), source: source.trim(), at: new Date().toISOString(), changed: Date.now() }]);
+  setRotation(queueNext(order, prayer.id));
+  state.myPrayers.push(prayer);
+  save();
+  return prayer;
+}
+
+export function updateMyPrayer(id, { name, text, source = '' }) {
+  state.myPrayers = cleanMyPrayers(state.myPrayers.map((p) =>
+    (p.id === id ? { ...p, name, text: text.trim(), source: source.trim(), changed: Date.now() } : p)));
+  save();
+}
+
+/** Delete one of your own. Returns false if it's the only one taking turns. */
+export function removeMyPrayer(id) {
+  const order = orderFromToday().filter((x) => x !== id);
+  if (!order.length) return false;
+  state.myPrayers = state.myPrayers.filter((p) => p.id !== id);
+  if (!state.myPrayersRemoved.includes(id)) state.myPrayersRemoved.push(id);
+  setRotation(order, state.rotation.off.filter((x) => x !== id));
+  save();
+  return true;
+}
+
+/** Rest a prayer, or bring it back. Returns false if it's the only one taking turns. */
+export function setPrayerOn(id, on) {
+  const order = orderFromToday().filter((x) => x !== id);
+  if (!on && !order.length) return false;
+  const off = state.rotation.off.filter((x) => x !== id);
+  setRotation(on ? queueNext(order, id) : order, on ? off : [...off, id]);
+  save();
+  return true;
 }
 
 /* ---------- life events (for the year timeline) ---------- */
@@ -1024,7 +1172,8 @@ export function exportJSON() {
     { app: 'safe-and-seen', exportedAt: new Date().toISOString(), version: 1,
       people: state.people, days: state.days,
       prayers: state.prayers, prayersRemoved: state.prayersRemoved, journey: state.journey,
-      counsel: state.counsel, lifeEvents: state.lifeEvents, dwell: state.dwell },
+      counsel: state.counsel, lifeEvents: state.lifeEvents, dwell: state.dwell,
+      myPrayers: state.myPrayers, myPrayersRemoved: state.myPrayersRemoved, rotation: state.rotation },
     null,
     2,
   );
@@ -1068,6 +1217,9 @@ export function importJSON(text) {
     mergePrayers(cleanPrayers(data.prayers), Array.isArray(data.prayersRemoved) ? data.prayersRemoved.map(String) : []);
     newMoments += Math.max(0, state.prayers.length - had);
   }
+  const hadPrayers = state.myPrayers.length;
+  mergeMyPrayers(data);
+  newMoments += Math.max(0, state.myPrayers.length - hadPrayers);
   const theirJourney = cleanJourney(data.journey);
   if (theirJourney.changed > state.journey.changed) state.journey = theirJourney;
   const theirCounsel = cleanCounsel(data.counsel);
@@ -1094,6 +1246,7 @@ export function syncSnapshot() {
     v: 1, days, people: [...state.people], peopleUpdatedAt: state.peopleUpdatedAt,
     prayers: state.prayers, prayersRemoved: state.prayersRemoved, journey: state.journey,
     counsel: state.counsel, lifeEvents: state.lifeEvents, dwell: state.dwell,
+    myPrayers: state.myPrayers, myPrayersRemoved: state.myPrayersRemoved, rotation: state.rotation,
   };
 }
 
@@ -1128,6 +1281,7 @@ export function mergeSnapshot(remote) {
   if (mergePrayers(cleanPrayers(remote.prayers), Array.isArray(remote.prayersRemoved) ? remote.prayersRemoved.map(String) : [])) {
     changed = true;
   }
+  if (mergeMyPrayers(remote)) changed = true;
   const theirJourney = cleanJourney(remote.journey);
   if (theirJourney.changed > state.journey.changed) {
     state.journey = theirJourney;

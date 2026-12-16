@@ -4,16 +4,16 @@
  * pasting into a notes app. (For a backup you can import again, use JSON.)
  */
 
-import { listDays, listPrayers } from './store.js';
+import { listDays, listMorningPrayers, listPrayers, prayedName } from './store.js';
 import {
-  DRIVERS, EVENING_PROMPTS, PRAYERS, REPAIR_ACTIONS, REPAIR_STATUS,
+  DRIVERS, EVENING_PROMPTS, REPAIR_ACTIONS, REPAIR_STATUS,
 } from './content.js';
 import { dayKey, formatDay, formatTime } from './dates.js';
 import { verseText } from './verses.js';
 import { kindsText } from './moment-kinds.js';
 
 export function exportMarkdown() {
-  const out = ['# Safe and Seen: Journal', '', ...PRAYERS.flatMap((p) => [`> ${p.stanzas.join(' ')}`, `> (${p.source})`, ''])];
+  const out = ['# Safe and Seen: Journal', '', ...listMorningPrayers().flatMap((p) => [`> ${p.stanzas.join(' ').replace(/\s+/g, ' ')}`, `> (${p.source || p.name})`, ''])];
   const days = listDays();
   const { open, answered } = listPrayers();
   if (!days.length && !open.length && !answered.length) out.push('_Nothing written yet._');
@@ -29,7 +29,7 @@ export function exportMarkdown() {
 
   for (const day of days) {
     out.push(`## ${formatDay(day.date)} (${day.date})${day.sample ? ' _sample_' : ''}`, '');
-    if (day.prayed) out.push('Prayed the prayer this morning.', '');
+    if (day.prayed) out.push(`Prayed this morning: ${prayedName(day)}.`, '');
 
     if (day.moments.length) {
       out.push('### Moments', '');

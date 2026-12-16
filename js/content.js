@@ -4,14 +4,14 @@
  * verses and the evening prompts. Edit this file to change any of the text.
  */
 
-import { dayNumber } from './dates.js';
-
 /**
- * The morning prayers, split into stanzas for gentle line breaks. They take
- * turns, one each day. To add another, add it to the end of this list.
+ * The built-in morning prayers, split into stanzas for gentle line breaks.
+ * Prayers you add in the app are private and live in store.js, not here.
+ * Which one comes up on a day is decided by prayerForDay() in store.js.
  */
 export const PRAYERS = [
   {
+    id: 'yielding',
     name: 'Yielding Prayer',
     stanzas: [
       'God of rescue and restoration,',
@@ -22,6 +22,7 @@ export const PRAYERS = [
     source: 'Yielding Prayer, Lectio 365, “Safe and Seen”',
   },
   {
+    id: 'suscipe',
     name: 'Suscipe',
     stanzas: [
       'Take, Lord, and receive all my liberty, my memory, my understanding, and my entire will, all I have and call my own.',
@@ -31,15 +32,6 @@ export const PRAYERS = [
     source: 'Suscipe, St. Ignatius of Loyola',
   },
 ];
-
-/** The first day the prayers took turns. Before it, every day was the Yielding Prayer. */
-const TURNS_FROM = '2026-12-17';
-
-/** The prayer for a day key. The second prayer leads off on TURNS_FROM. */
-export function prayerForDay(key) {
-  const n = dayNumber(key) - dayNumber(TURNS_FROM);
-  return n < 0 ? PRAYERS[0] : PRAYERS[(n + 1) % PRAYERS.length];
-}
 
 /** One question per day, rotating. */
 export const QUESTIONS = [

@@ -4,10 +4,10 @@
  * today's question, and the prayers you're carrying (mark them answered).
  */
 
-import { prayerForDay, QUESTIONS } from '../content.js';
+import { QUESTIONS } from '../content.js';
 import { dayKey, formatDay, pickForDay, relativeDay } from '../dates.js';
 import {
-  addPrayer, answerPrayer, listPrayers, listRepents, prayerRhythm, realDays, removePrayer, setPrayed,
+  addPrayer, answerPrayer, listPrayers, listRepents, prayerForDay, prayerRhythm, realDays, removePrayer, setPrayed,
 } from '../store.js';
 import { handoff as repentHandoff } from './repair.js';
 import { dwellCard, flowBar, nextCard } from './flow.js';
@@ -33,10 +33,11 @@ export function render(root) {
       <blockquote class="prayer-text">
         ${prayer.stanzas.map((line) => `<p>${esc(line)}</p>`).join('')}
       </blockquote>
-      <figcaption class="prayer-source">${esc(prayer.source)}</figcaption>
+      <figcaption class="prayer-source">${esc(prayer.source || prayer.name)}</figcaption>
     </figure>
 
     <div class="pray-action" id="pray-action"></div>
+    <p class="prayers-link"><a href="#prayers">Add or change morning prayers →</a></p>
 
     ${verseCard(today)}
 
