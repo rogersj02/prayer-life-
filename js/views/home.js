@@ -8,6 +8,7 @@
 import { addDays, dayKey, formatDay, parseKey } from '../dates.js';
 import { getDay, getJourney, listPrayers, listRepents, realDays } from '../store.js';
 import { collectEntries } from '../threads.js';
+import { prayerForDay } from '../content.js';
 import { esc, $ } from '../dom.js';
 import { STEPS, dayStatus, dwellCard, go, growthRibbon, nextStep, seasonRibbon } from './flow.js';
 import { renderWhere } from './where.js';
@@ -87,7 +88,7 @@ function step(s, i, st, next) {
   if (c.work) parts.push(`${c.work} work event${c.work === 1 ? '' : 's'}`);
   if (c.noticed) parts.push(`God showed up ${c.noticed === 1 ? 'once' : `${c.noticed} times`}`);
   const line = {
-    morning: done ? 'Prayed the Yielding Prayer' : 'Pray, and take a verse into the day',
+    morning: done ? `Prayed the ${prayerForDay(dayKey()).name}` : 'Pray, and take a verse into the day',
     day: done ? parts.join(' · ') : 'Note moments with people, and what’s ahead at work',
     evening: done ? 'Looked back on the day' : 'Three questions, with kindness',
   }[s.key];

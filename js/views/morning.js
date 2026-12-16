@@ -1,10 +1,10 @@
 /**
  * views/morning.js — Morning (Pray)
- * The full prayer, a "Prayed it" button with a gentle rhythm count,
+ * The day's prayer (they take turns), a "Prayed it" button with a gentle rhythm count,
  * today's question, and the prayers you're carrying (mark them answered).
  */
 
-import { PRAYER, QUESTIONS } from '../content.js';
+import { prayerForDay, QUESTIONS } from '../content.js';
 import { dayKey, formatDay, pickForDay, relativeDay } from '../dates.js';
 import {
   addPrayer, answerPrayer, listPrayers, listRepents, prayerRhythm, realDays, removePrayer, setPrayed,
@@ -20,6 +20,7 @@ export const title = 'Morning';
 export function render(root) {
   const today = dayKey();
   const question = pickForDay(QUESTIONS, today);
+  const prayer = prayerForDay(today);
 
   root.innerHTML = `
     ${flowBar('morning')}
@@ -30,9 +31,9 @@ export function render(root) {
 
     <figure class="prayer">
       <blockquote class="prayer-text">
-        ${PRAYER.stanzas.map((line) => `<p>${esc(line)}</p>`).join('')}
+        ${prayer.stanzas.map((line) => `<p>${esc(line)}</p>`).join('')}
       </blockquote>
-      <figcaption class="prayer-source">${esc(PRAYER.source)}</figcaption>
+      <figcaption class="prayer-source">${esc(prayer.source)}</figcaption>
     </figure>
 
     <div class="pray-action" id="pray-action"></div>
@@ -237,10 +238,10 @@ function rhythmLine(streak, total, prayedToday) {
   const mornings = (n) => `${n} morning${n === 1 ? '' : 's'}`;
   if (prayedToday) {
     if (streak >= 2) return `${mornings(streak)} in a row. Go gently.`;
-    if (total > 1) return `You’ve prayed this on ${mornings(total)}. Go gently.`;
+    if (total > 1) return `You’ve prayed on ${mornings(total)}. Go gently.`;
     return 'Go gently into the day.';
   }
   if (total === 0) return 'Whenever you’re ready.';
   if (streak >= 2) return `${mornings(streak)} in a row so far.`;
-  return `You’ve prayed this on ${mornings(total)}. Today is new.`;
+  return `You’ve prayed on ${mornings(total)}. Today is new.`;
 }

@@ -4,16 +4,42 @@
  * verses and the evening prompts. Edit this file to change any of the text.
  */
 
-/** The Yielding Prayer, split into stanzas for gentle line breaks. */
-export const PRAYER = {
-  stanzas: [
-    'God of rescue and restoration,',
-    'I want to be a place of safety.',
-    'I want to be the kind of person who makes space for others in such a way that it releases the melody of their lives.',
-    'Come and clarify my vision, shape my heart, open my very life.',
-  ],
-  source: 'Yielding Prayer, Lectio 365, “Safe and Seen”',
-};
+import { dayNumber } from './dates.js';
+
+/**
+ * The morning prayers, split into stanzas for gentle line breaks. They take
+ * turns, one each day. To add another, add it to the end of this list.
+ */
+export const PRAYERS = [
+  {
+    name: 'Yielding Prayer',
+    stanzas: [
+      'God of rescue and restoration,',
+      'I want to be a place of safety.',
+      'I want to be the kind of person who makes space for others in such a way that it releases the melody of their lives.',
+      'Come and clarify my vision, shape my heart, open my very life.',
+    ],
+    source: 'Yielding Prayer, Lectio 365, “Safe and Seen”',
+  },
+  {
+    name: 'Suscipe',
+    stanzas: [
+      'Take, Lord, and receive all my liberty, my memory, my understanding, and my entire will, all I have and call my own.',
+      'You have given all to me. To you, Lord, I return it. Everything is yours; do with it what you will.',
+      'Give me only your love and your grace, that is enough for me. Amen.',
+    ],
+    source: 'Suscipe, St. Ignatius of Loyola',
+  },
+];
+
+/** The first day the prayers took turns. Before it, every day was the Yielding Prayer. */
+const TURNS_FROM = '2026-12-17';
+
+/** The prayer for a day key. The second prayer leads off on TURNS_FROM. */
+export function prayerForDay(key) {
+  const n = dayNumber(key) - dayNumber(TURNS_FROM);
+  return n < 0 ? PRAYERS[0] : PRAYERS[(n + 1) % PRAYERS.length];
+}
 
 /** One question per day, rotating. */
 export const QUESTIONS = [

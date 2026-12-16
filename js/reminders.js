@@ -9,7 +9,8 @@
  */
 
 import { getSettings, prayerRhythm } from './store.js';
-import { PRAYER } from './content.js';
+import { prayerForDay } from './content.js';
+import { dayKey } from './dates.js';
 
 let timer = null;
 
@@ -63,7 +64,7 @@ async function fireReminder() {
     if (!prayerRhythm().prayedToday) {
       const reg = await navigator.serviceWorker.ready;
       await reg.showNotification('Safe and Seen', {
-        body: `${PRAYER.stanzas[0]} ${PRAYER.stanzas[1]}`,
+        body: prayerForDay(dayKey()).stanzas.slice(0, 2).join(' '),
         icon: 'icons/icon-192.png',
         badge: 'icons/icon-192.png',
         tag: 'morning-prayer',
@@ -96,7 +97,7 @@ export function calendarFile(time) {
     'DURATION:PT5M',
     'RRULE:FREQ=DAILY',
     'SUMMARY:Safe and Seen: morning prayer',
-    `DESCRIPTION:${icsText(PRAYER.stanzas.join(' '))}`,
+    `DESCRIPTION:${icsText('Open Safe and Seen for today’s prayer.')}`,
     `URL:${url}`,
     'BEGIN:VALARM',
     'ACTION:DISPLAY',

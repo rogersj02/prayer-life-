@@ -6,14 +6,14 @@
 
 import { listDays, listPrayers } from './store.js';
 import {
-  DRIVERS, EVENING_PROMPTS, PRAYER, REPAIR_ACTIONS, REPAIR_STATUS,
+  DRIVERS, EVENING_PROMPTS, PRAYERS, REPAIR_ACTIONS, REPAIR_STATUS,
 } from './content.js';
 import { dayKey, formatDay, formatTime } from './dates.js';
 import { verseText } from './verses.js';
 import { kindsText } from './moment-kinds.js';
 
 export function exportMarkdown() {
-  const out = ['# Safe and Seen: Journal', '', `> ${PRAYER.stanzas.join(' ')}`, `> (${PRAYER.source})`, ''];
+  const out = ['# Safe and Seen: Journal', '', ...PRAYERS.flatMap((p) => [`> ${p.stanzas.join(' ')}`, `> (${p.source})`, ''])];
   const days = listDays();
   const { open, answered } = listPrayers();
   if (!days.length && !open.length && !answered.length) out.push('_Nothing written yet._');
