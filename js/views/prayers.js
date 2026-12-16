@@ -81,7 +81,10 @@ function item(p, today, tomorrow) {
 
 function wireForm(root) {
   for (const key of ['name', 'text', 'source']) {
-    $(`#mp-${key}`, root).addEventListener('input', (e) => { draft[key] = e.target.value; });
+    $(`#mp-${key}`, root).addEventListener('input', (e) => {
+      draft[key] = e.target.value;
+      if (key === 'text') $('#mp-error', root).textContent = '';
+    });
   }
   $('#mp-form', root).addEventListener('submit', (e) => {
     e.preventDefault();
