@@ -52,6 +52,17 @@ const home = suggest('Leading my kids gives me purpose to show them God’s ways
 assert.equal(home.primary.theme, 'faithhome');
 assert.ok(![home.primary.theme, home.second?.theme].some((t) => ['purpose', 'serving', 'calling'].includes(t)));
 
+// Your words lead; a tapped choice adds the second verse.
+const quiet = suggest('A stranger was short tempered. I paid for their dinner without them knowing.', { chosen: ['forgiveness', 'present'] });
+assert.equal(quiet.primary.ref, 'Matthew 6:3–4');
+assert.equal(quiet.second.ref, 'Ephesians 4:32');
+// A choice never lightens a grief entry.
+assert.ok(suggest('My dad died last week.', { chosen: ['encourage'] }).options.every((r) => r !== '1 Thessalonians 5:11'));
+
+// "Another verse" reaches each idea in the first few taps.
+const many = suggest('Raising my kids is my calling. Loving my wife is part of honoring God.').options.slice(0, 6);
+assert.ok(many.includes('Ephesians 5:25'), many.join(', '));
+
 // General verses vary from entry to entry.
 assert.ok(new Set(['a', 'b', 'c', 'd', 'e', 'f'].map((seed) => suggest('Dropped the car off and picked up lumber.', { seed }).primary.ref)).size > 1);
 

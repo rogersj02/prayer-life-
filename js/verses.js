@@ -519,7 +519,8 @@ export const THEMES = [
     key: 'generosity',
     label: 'generosity and quiet giving',
     note: 'God sees what is given in secret. Generosity is his own heart showing through yours.',
-    strong: ['generous', 'generosity', 'anonymous', 'anonymously'],
+    strong: ['generous', 'generosity', 'anonymous', 'anonymously', 'without them knowing', 'without him knowing',
+      'without her knowing', 'without anyone knowing', 'without telling them', 'secretly paid', 'quietly paid'],
     words: ['donate', 'donated', 'donating', 'donation', 'tithe', 'tithed', 'tithing', 'gave away', 'give away',
       'giving away', 'in secret', 'without telling', 'didnt tell anyone', 'no one knew', 'nobody knew',
       'left a tip', 'big tip', 'gave money', 'give money', 'gift card', 'paid it forward', 'pay it forward',
@@ -1463,11 +1464,13 @@ function firstVerse(theme, avoid) {
  *   avoid: verses shown on recent entries, not repeated where possible.
  *   seed: anything that differs between entries, so general verses vary.
  *   hints: theme keys to lean on when the words alone don't decide it.
+ *   chosen: theme keys picked by tapping (how you showed up). Your own words
+ *     lead; a choice gives the second verse, or the first when nothing else fits.
  * @returns {{ primary, second, options: string[], comfort: boolean, danger: boolean, fallback: boolean }}
  *   primary/second: { ref, theme, label, matched } (second may be null; primary is null for very short entries)
  *   options: every fitting verse, in order, for "Another verse"
  */
-export function suggest(text, { context = 'journal', avoid = [], seed = '', hints = [] } = {}) {
+export function suggest(text, { context = 'journal', avoid = [], seed = '', hints = [], chosen = [] } = {}) {
   const avoidSet = new Set(avoid.filter(Boolean));
   const everything = rank(text);
   // Beside family, with no mention of a job, "purpose" and "leading" aren't about work.
@@ -1495,9 +1498,9 @@ export function suggest(text, { context = 'journal', avoid = [], seed = '', hint
   let primary = null;
   let second = null;
   let top = pool[0] && pool[0].score >= MIN_SCORE ? pool[0] : null;
-  if (!top && !comfort && words > 4) {
+  if (!top && !comfort && (words > 4 || chosen.length)) {
     // Nothing clear: a hint (who it was with, the area it touches) beats a general verse.
-    const theme = hints.map((k) => BY_KEY.get(k)).find((t) => t && !t.comfort);
+    const theme = [...chosen, ...hints].map((k) => BY_KEY.get(k)).find((t) => t && !t.comfort);
     if (theme) top = { theme, score: MIN_SCORE, matched: [], keys: [], hinted: true };
   }
 
@@ -1509,6 +1512,11 @@ export function suggest(text, { context = 'journal', avoid = [], seed = '', hint
     // A second, different idea: a sentence the first theme doesn't touch...
     let next = null;
     if (!comfort) {
+      const pick = chosen.map((k) => BY_KEY.get(k)).filter(Boolean)
+        .map((theme) => ({ theme, score: MIN_SCORE, matched: [], keys: [], hinted: true })).find(distinct);
+      if (pick) next = pick;
+    }
+    if (!next && !comfort) {
       const tops = ideas(text).map((s) => fitting(rank(s)))
         .filter((rs) => !rs.some((r) => r.theme === top.theme && r.score >= MIN_SCORE))
         .map((rs) => rs.filter(distinct))
@@ -1537,8 +1545,10 @@ export function suggest(text, { context = 'journal', avoid = [], seed = '', hint
   const push = (ref) => { if (ref && !options.includes(ref) && ref !== second?.ref) options.push(ref); };
   if (primary) {
     push(primary.ref);
-    if (top) top.theme.verses.forEach(push);
-    for (const r of pool.filter((x) => x.score >= MIN_SCORE)) r.theme.verses.forEach(push);
+    // "Another verse" visits each thing you wrote about in turn, then comes round again.
+    const lists = [...new Set([top?.theme, ...pool.filter((x) => x.score >= MIN_SCORE).map((r) => r.theme),
+      ...(comfort ? [] : chosen.map((k) => BY_KEY.get(k)).filter(Boolean))].filter(Boolean))].map((t) => t.verses);
+    for (let n = 0; n < Math.max(0, ...lists.map((l) => l.length)); n += 1) lists.forEach((l) => push(l[n]));
     if (comfort) ['grief', 'crisis'].forEach((k) => BY_KEY.get(k).verses.forEach(push));
     else fallbackTheme.verses.forEach(push);
   }

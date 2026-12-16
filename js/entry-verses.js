@@ -8,9 +8,10 @@
  * few entries where there's another that fits. "Another verse" steps through the
  * other fitting verses for the rest of this visit.
  *
- * Today moments get the same block. Their headline, "Tell more" and the
- * "How did I show up?" choices are read together, so choosing Apologised or
- * Got short helps the match. Moments run in their own oldest-first order.
+ * Today moments get the same block. Your own words (the headline and "Tell
+ * more") are read first. A "How did I show up?" choice such as Apologised or
+ * Got short adds a second verse, or the only one when the words say little.
+ * Moments run in their own oldest-first order.
  */
 
 import { listDays } from './store.js';
@@ -20,29 +21,24 @@ import { momentKinds } from './content.js';
 import { topicKeys } from './threads.js';
 
 /**
- * Words each choice adds to what the matcher reads (never shown or saved).
+ * The verse theme behind each "How did I show up?" choice, weightiest first.
  * Neutral and unknown choices add nothing.
  */
-const KIND_WORDS = {
-  space: 'I made space for them',
-  listened: 'I listened to them',
-  present: 'I stayed present with them',
-  encouraged: 'I encouraged them',
-  prayed: 'I prayed for them',
-  apologised: 'I apologised and said sorry',
-  forgave: 'I forgave them',
-  distracted: 'I was distracted and not present',
-  fix: 'I rushed to fix it instead of listening',
-  guarded: 'I got guarded and defensive',
-  short: 'I got short and snapped at them',
-  frustrated: 'I got frustrated and angry',
-  prayedfor: 'They prayed for me',
-};
+const KIND_THEMES = [
+  ['apologised', 'forgiveness'], ['forgave', 'forgiveness'], ['short', 'anger'], ['frustrated', 'anger'],
+  ['guarded', 'conflict'], ['fix', 'listening'], ['prayedfor', 'prayer'], ['prayed', 'prayer'],
+  ['encouraged', 'encourage'], ['listened', 'listening'], ['distracted', 'present'], ['present', 'present'],
+  ['space', 'listening'],
+];
 
-/** What the matcher reads for a moment. */
+/** What the matcher reads for a moment: only your own words. */
 function momentText(m) {
-  const chosen = momentKinds(m).map((k) => KIND_WORDS[k]).filter(Boolean);
-  return [m.text, m.note, ...chosen].filter((x) => x && String(x).trim()).join('. ');
+  return [m.text, m.note].filter((x) => x && String(x).trim()).join('. ');
+}
+
+function chosenThemes(m) {
+  const kinds = momentKinds(m);
+  return [...new Set(KIND_THEMES.filter(([k]) => kinds.includes(k)).map(([, theme]) => theme))];
 }
 
 /**
@@ -70,6 +66,7 @@ const SOURCES = {
   moments: {
     items: (day) => day.moments,
     text: momentText,
+    chosen: chosenThemes,
     hints: (m, text) => [WHO_THEMES[m.who], ...areaHints(text)].filter(Boolean),
   },
 };
@@ -104,11 +101,11 @@ function avoidFor(id, type) {
 
 function suggestionFor(entry, avoid, type = 'entries') {
   const text = SOURCES[type].text(entry);
-  const k = `${type}|${entry.id}|${entry.changed || text.length}|${avoid.join(',')}`;
+  const k = `${type}|${entry.id}|${type === 'moments' ? momentKinds(entry).join('+') : ''}|${entry.changed || text.length}|${avoid.join(',')}`;
   if (!cache.has(k)) {
     if (cache.size > 2000) cache.clear();
     cache.set(k, suggest(text, {
-      context: 'journal', avoid, seed: entry.id, hints: SOURCES[type].hints(entry, text),
+      context: 'journal', avoid, seed: entry.id, hints: SOURCES[type].hints(entry, text), chosen: SOURCES[type].chosen?.(entry) || [],
     }));
   }
   return cache.get(k);
