@@ -429,7 +429,7 @@ fieldset { border: 0; padding: 0; margin: 0 0 1.1rem; min-width: 0; }
 }
 .rhythm { margin: 0.6rem 0 0; color: var(--ink-soft); }
 .question { margin: 0; font-size: 1.3rem; line-height: 1.4; }
-.verse-why { margin: 0.75rem 0 0; font-size: 0.98rem; }
+.verse-why { margin: 0.75rem 0 0; font-size: 1rem; }
 .verse-why q { font-style: italic; }
 
 /* Journal writing */
@@ -446,7 +446,7 @@ fieldset { border: 0; padding: 0; margin: 0 0 1.1rem; min-width: 0; }
 .verse { margin-inline: 0; }
 .verse blockquote { margin: 0; font-size: 1.25rem; line-height: 1.45; }
 .verse blockquote p { margin: 0; }
-.verse figcaption { margin-top: 0.6rem; color: var(--ink-soft); font-size: 0.95rem; }
+.verse figcaption { margin-top: 0.6rem; color: var(--ink-soft); font-size: 1rem; }
 
 /* Work events */
 .work-event { padding-block: 0.9rem; }
@@ -477,7 +477,7 @@ fieldset { border: 0; padding: 0; margin: 0 0 1.1rem; min-width: 0; }
 .work-verse { margin: 1rem 0 0; padding-left: 0.9rem; border-left: 3px solid var(--peach); }
 .work-verse:focus { outline: none; }
 .work-verse blockquote { font-size: 1.15rem; }
-.work-why { margin: 0.75rem 0 0; font-size: 0.95rem; }
+.work-why { margin: 0.75rem 0 0; font-size: 1rem; }
 .work-event .button-row { margin-top: 0.9rem; }
 .day .work-list { margin-top: 1rem; }
 .day .work-event { box-shadow: none; background: var(--field); }
@@ -769,6 +769,17 @@ dialog.photo-viewer .viewer-close { position: fixed; top: calc(env(safe-area-ins
 .entry-body { padding: 0 .85rem .8rem; }
 .entry-body .journal-entry-text { margin: 0 0 .6rem !important; }
 .entry-actions { display: flex; gap: .6rem; flex-wrap: wrap; }
+
+/* A verse for a journal entry (chosen on the device) */
+.entry-verses { margin: .2rem 0 .9rem; }
+.entry-verses:focus { outline: none; }
+.entry-verse { margin: .6rem 0 0; padding-left: .9rem; border-left: 3px solid var(--peach); }
+.entry-verse blockquote { font-size: 1.15rem; }
+.entry-why, .entry-and { margin: .6rem 0 0; font-size: 1rem; color: var(--ink-soft); }
+.entry-and { margin-top: .9rem; }
+.verse-help { margin: .8rem 0 0; padding: .7rem .85rem; border-radius: 10px; font-size: 1rem;
+  background: color-mix(in srgb, var(--peach) 30%, transparent); }
+.btn-verse { margin-top: .75rem; min-height: 44px; font-size: 1rem; }
 .btn-delete { color: var(--danger, #9b2c1f); }
 .btn-delete.armed { background: #9b2c1f; border-color: #9b2c1f; color: #fff; }
 .writer-saved { display: block; }
@@ -975,3 +986,12 @@ dialog.photo-viewer .viewer-close { position: fixed; top: calc(env(safe-area-ins
   border-left: 4px solid var(--season-growth); border-radius: 0 12px 12px 0; background: color-mix(in srgb, var(--season-growth) 9%, transparent); }
 .growth-line { font-family: var(--serif); line-height: 1.4; }
 .growth-line .muted { font-family: var(--sans); }
+
+/* "How did I show up?" chips: several can be chosen; a tick as well as colour */
+.kind-chip input[type="checkbox"]:checked + span::before { content: "✓"; margin-right: 0.4rem; font-weight: 700; }
+.kind-hint { margin: 0 0 0.5rem; }
+.moment-meta .tag + .tag { margin-left: 0.25rem; }
+.moment-verse { margin-top: 0.5rem; }
+.moment-verse > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-size: 1rem; color: var(--ink-soft); }
+.showed-up-list { list-style: none; padding: 0; margin: 0.5rem 0; display: grid; gap: 0.5rem; }
+.showed-up-list li { display: grid; gap: 0.15rem; }

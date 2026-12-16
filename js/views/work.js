@@ -10,7 +10,7 @@ import { dayKey, formatTime, relativeDay } from '../dates.js';
 import {
   addNoticed, addWork, listNoticed, listWork, newId, removeNoticed, removeWork, setWorkVerse,
 } from '../store.js';
-import { analyse, nextVerse, pickVerse, themeByKey, verseText } from '../verses.js';
+import { analyse, anotherVerse, pickVerse, suggest, themeByKey, verseText } from '../verses.js';
 import { esc, $, flash, toast } from '../dom.js';
 import { daySwitch, flowBar, nextCard } from './flow.js';
 
@@ -150,7 +150,9 @@ function renderList(root) {
   box.querySelectorAll('[data-another]').forEach((btn) =>
     btn.addEventListener('click', () => {
       const event = events.find((e) => e.id === btn.dataset.another);
-      setWorkVerse(event.date, event.id, nextVerse(event.theme, event.verse));
+      const text = `${event.title} ${event.context}`;
+      const second = secondVerse(event);
+      setWorkVerse(event.date, event.id, anotherVerse(text, event.verse, { context: 'work', exclude: second ? [second.ref] : [] }));
       openId = event.id;
       renderList(root);
       $(`[data-verse-for="${CSS.escape(event.id)}"]`, root)?.focus();
@@ -164,6 +166,12 @@ function renderList(root) {
       flash($('#work-status', root), 'Work event removed.');
       $('#work-title', root).focus();
     }));
+}
+
+/** A second verse when the event clearly holds a second, different idea (worked out, not saved). */
+function secondVerse(e) {
+  const s = suggest(`${e.title} ${e.context}`, { context: 'work', avoid: [e.verse] }).second;
+  return s && s.ref !== e.verse ? s : null;
 }
 
 /** Why this verse: which theme it matched and the words that showed it. */
@@ -182,6 +190,7 @@ export function whyNote(event) {
  */
 export function workCard(e, { open = false, editable = false, showDay = true } = {}) {
   const when = showDay ? `${relativeDay(e.date)}, ${formatTime(e.at)}` : formatTime(e.at);
+  const second = secondVerse(e);
   return `
     <details class="card work-event" ${open ? 'open' : ''}>
       <summary>
@@ -194,6 +203,12 @@ export function workCard(e, { open = false, editable = false, showDay = true } =
         <figcaption>${esc(e.verse)} <span class="muted">(NIV)</span></figcaption>
       </figure>
       <p class="work-why">${esc(whyNote(e))}</p>
+      ${second ? `
+        <p class="work-why">And for ${esc(second.label)}${second.matched.length ? ` (${second.matched.slice(0, 2).map((w) => `“${esc(w)}”`).join(' and ')})` : ''}:</p>
+        <figure class="verse work-verse">
+          <blockquote><p>${esc(verseText(second.ref))}</p></blockquote>
+          <figcaption>${esc(second.ref)} <span class="muted">(NIV)</span></figcaption>
+        </figure>` : ''}
       <div class="button-row">
         <button type="button" class="btn btn-quiet" data-edit-item="${esc(e.id)}"
           aria-label="Edit work event: ${esc(e.title)}">Edit</button>
@@ -221,7 +236,8 @@ function wireForm(root) {
       return;
     }
     const id = newId();
-    const pick = pickVerse(`${text} ${context.value}`, id);
+    const last = listWork(1)[0]; // don't repeat the last event's verse where another fits
+    const pick = pickVerse(`${text} ${context.value}`, id, { context: 'work', avoid: last ? [last.verse] : [] });
     addWork(dayKey(), { id, title: text, context: context.value, verse: pick.ref, theme: pick.theme });
     openId = id;
     form.reset();

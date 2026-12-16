@@ -73,6 +73,33 @@ export const MOMENT_KINDS = {
 };
 /** Used when no option is chosen, or for a kind this version doesn't know. */
 export const DEFAULT_KIND = 'noted';
+/** "Just noting it": neutral, so it stands alone. */
+export const NEUTRAL_KIND = 'noted';
+/** "They prayed for me": grace given, chosen on its own (as before). */
+export const GRACE_KIND = 'prayedfor';
+
+/**
+ * Tidy a list of chosen options: known keys only, no repeats, "They prayed
+ * for me" alone, "Just noting it" only when nothing else is chosen.
+ * Never empty: falls back to `fallback` (or DEFAULT_KIND).
+ */
+export function cleanKinds(list, fallback = DEFAULT_KIND) {
+  let out = [...new Set((Array.isArray(list) ? list : []).map(String))].filter((k) => MOMENT_KINDS[k]);
+  if (out.includes(GRACE_KIND)) out = [GRACE_KIND];
+  if (out.length > 1) out = out.filter((k) => k !== NEUTRAL_KIND);
+  return out.length ? out : [MOMENT_KINDS[fallback] ? fallback : DEFAULT_KIND];
+}
+
+/**
+ * Every option chosen for a moment. Older moments only have `kind`; newer
+ * ones also keep `kinds` (with `kind` = the first, so older app versions
+ * still read them). If the two disagree, `kind` wins.
+ */
+export function momentKinds(m) {
+  const kind = MOMENT_KINDS[m?.kind] ? m.kind : DEFAULT_KIND;
+  if (Array.isArray(m?.kinds) && m.kinds[0] === kind) return cleanKinds(m.kinds, kind);
+  return [kind];
+}
 
 /** Evening reflection prompts. `key` is the storage field name. */
 export const EVENING_PROMPTS = [

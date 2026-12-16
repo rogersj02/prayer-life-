@@ -7,7 +7,8 @@
  * Journal entries, notes and moments can also be moved to Repentance & repair.
  */
 
-import { DRIVERS, MOMENT_KINDS, OTHER_PERSON, SEASONS } from '../content.js';
+import { DRIVERS, OTHER_PERSON, SEASONS } from '../content.js';
+import { kindChips, momentKinds, readKinds } from '../moment-kinds.js';
 import { formatDay } from '../dates.js';
 import {
   allPeople, findItem, removeEntry, removeLifeEvent, removeMoment, removeNoticed, removeRepent, removeWork,
@@ -38,7 +39,7 @@ export function openEditor(id, onDone = () => {}) {
       const v = (n) => form.elements[n]?.value ?? '';
       if (type === 'moments') {
         if (!v('text').trim()) return 'Add a few words about what happened.';
-        updateMoment(date, id, { who: v('who'), text: v('text'), note: v('note'), kind: v('kind') });
+        updateMoment(date, id, { who: v('who'), text: v('text'), note: v('note'), kinds: readKinds(form) });
       } else if (type === 'noticed') {
         if (!v('text').trim()) return 'Write a few words.';
         updateNoticed(date, id, v('text'));
@@ -179,9 +180,12 @@ function fields(type, item) {
       <div class="field"><label for="ed-text">What happened?</label>
         <input id="ed-text" name="text" type="text" maxlength="200" value="${esc(item.text)}"></div>
       ${area('note', 'Tell more', item.note, 4, '(optional)')}
-      <div class="field"><label for="ed-kind">How did I show up?</label>
-        <select id="ed-kind" name="kind">${Object.entries(MOMENT_KINDS).map(([k, m]) =>
-          `<option value="${k}"${k === item.kind ? ' selected' : ''}>${esc(m.label)}</option>`).join('')}</select></div>`;
+      <fieldset class="field"><legend>How did I show up?</legend>
+        <p class="muted small kind-hint">Choose all that fit.</p>
+        <div class="chips kind-chips" role="group">${kindChips(momentKinds(item))}</div>
+        <p class="muted small kind-hint">Or something done for me:</p>
+        <div class="chips kind-chips">${kindChips(momentKinds(item), { grace: true })}</div>
+      </fieldset>`;
   }
   if (type === 'work') {
     return `

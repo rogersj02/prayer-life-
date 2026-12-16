@@ -2,13 +2,30 @@
  * views/entry.js — one journal entry, folded under a heading.
  * The heading is the title you gave it, or else its first words. Under it
  * sit the time and the one or two themes it touches, so you can skim a day
- * without opening every entry. Tap to unfold; Edit and Delete sit inside.
+ * without opening every entry. Tap to unfold; a verse for it, Edit and
+ * Delete sit inside.
  */
 
 import { formatTime } from '../dates.js';
 import { topicsOf } from '../threads.js';
+import { findItem } from '../store.js';
+import { anotherEntryVerse, entryVerseBlock } from '../entry-verses.js';
 import { esc } from '../dom.js';
 import { pageThumbs } from './pages.js';
+
+// "Another verse" inside any entry, on any screen: swap in the next fitting verse.
+document.addEventListener('click', (ev) => {
+  const btn = ev.target.closest('[data-another-verse]');
+  if (!btn) return;
+  ev.preventDefault();
+  const id = btn.dataset.anotherVerse;
+  const found = findItem(id);
+  const box = btn.closest('[data-entry-verses]');
+  if (!found || !['entries', 'moments'].includes(found.type) || !box) return;
+  anotherEntryVerse(id);
+  box.outerHTML = entryVerseBlock(found.item, found.type);
+  document.querySelector(`[data-another-verse="${CSS.escape(id)}"]`)?.focus();
+});
 
 /** The title, or the first line cut to about 60 characters on a word. */
 export function entryHeading(e) {
@@ -39,6 +56,7 @@ export function entryFold(e, date, { open = false, label = 'Journal', pages = []
       <div class="entry-body">
         <p class="journal-entry-text">${esc(e.text.trim())}</p>
         ${pageThumbs(pages)}
+        ${entryVerseBlock(e)}
         <div class="entry-actions">
           <button type="button" class="btn btn-quiet btn-small" data-edit-item="${esc(e.id)}"
             aria-label="Edit or move “${esc(entryHeading(e))}”">Edit</button>

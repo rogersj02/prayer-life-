@@ -1,0 +1,154 @@
+/**
+ * entry-verses.js
+ * A verse (sometimes two) for each journal entry, chosen on this device by
+ * the matcher in verses.js. Nothing is saved: the verse is worked out again
+ * from the entry each time it's shown, so entries are stored exactly as before.
+ *
+ * Entries are read oldest first so that one entry's verse isn't repeated on
+ * the next where there's another that fits. "Another verse" steps through the
+ * other fitting verses for the rest of this visit.
+ *
+ * Today moments get the same block. Their headline, "Tell more" and the
+ * "How did I show up?" choices are read together, so choosing Apologised or
+ * Got short helps the match. Moments run in their own oldest-first order.
+ */
+
+import { listDays } from './store.js';
+import { suggest, verseText } from './verses.js';
+import { esc } from './dom.js';
+import { momentKinds } from './content.js';
+
+/**
+ * Words each choice adds to what the matcher reads (never shown or saved).
+ * Neutral and unknown choices add nothing.
+ */
+const KIND_WORDS = {
+  space: 'I made space for them',
+  listened: 'I listened to them',
+  present: 'I stayed present with them',
+  encouraged: 'I encouraged them',
+  prayed: 'I prayed for them',
+  apologised: 'I apologised and said sorry',
+  forgave: 'I forgave them',
+  distracted: 'I was distracted and not present',
+  fix: 'I rushed to fix it instead of listening',
+  guarded: 'I got guarded and defensive',
+  short: 'I got short and snapped at them',
+  frustrated: 'I got frustrated and angry',
+  prayedfor: 'They prayed for me',
+};
+
+/** What the matcher reads for a moment. */
+function momentText(m) {
+  const chosen = momentKinds(m).map((k) => KIND_WORDS[k]).filter(Boolean);
+  return [m.text, m.note, ...chosen].filter((x) => x && String(x).trim()).join('. ');
+}
+
+const SOURCES = {
+  entries: { items: (day) => day.entries.filter((e) => e.text.trim()), text: (e) => `${e.title || ''}. ${e.text}` },
+  moments: { items: (day) => day.moments, text: momentText },
+};
+
+const cache = new Map();   // "id|changed|avoid" -> suggestion
+const offsets = new Map(); // entry id -> how many times "Another verse" was tapped
+const orders = { entries: { key: '', avoid: new Map() }, moments: { key: '', avoid: new Map() } };
+
+/** Each item's previous neighbour's verses, so they can be avoided. */
+function avoidFor(id, type) {
+  const all = [];
+  for (const day of listDays()) all.push(...SOURCES[type].items(day));
+  all.sort((a, b) => String(a.at).localeCompare(String(b.at)));
+  const key = all.map((e) => `${e.id}:${e.changed || ''}`).join('|');
+  if (key !== orders[type].key) {
+    const avoid = new Map();
+    let prev = [];
+    for (const e of all) {
+      avoid.set(e.id, prev);
+      const s = suggestionFor(e, prev, type);
+      prev = [s.primary?.ref, s.second?.ref].filter(Boolean);
+    }
+    orders[type] = { key, avoid };
+  }
+  return orders[type].avoid.get(id) || [];
+}
+
+function suggestionFor(entry, avoid, type = 'entries') {
+  const text = SOURCES[type].text(entry);
+  const k = `${type}|${entry.id}|${entry.changed || text.length}|${avoid.join(',')}`;
+  if (!cache.has(k)) {
+    if (cache.size > 2000) cache.clear();
+    cache.set(k, suggest(text, { context: 'journal', avoid }));
+  }
+  return cache.get(k);
+}
+
+/**
+ * The verses to show for an entry (or, with type 'moments', a Today moment):
+ * { primary, second, comfort, danger, fallback } or null.
+ */
+export function entryVerses(entry, type = 'entries') {
+  if (!entry?.text?.trim()) return null;
+  const s = suggestionFor(entry, avoidFor(entry.id, type), type);
+  if (!s.primary) return null;
+  const step = offsets.get(entry.id) || 0;
+  if (!step || s.options.length < 2) return s;
+  const i = s.options.indexOf(s.primary.ref);
+  const ref = s.options[(Math.max(i, 0) + step) % s.options.length];
+  return { ...s, primary: { ...s.primary, ref, cycled: ref !== s.primary.ref } };
+}
+
+/** Step to the next fitting verse for this entry. */
+export function anotherEntryVerse(id) {
+  offsets.set(id, (offsets.get(id) || 0) + 1);
+}
+
+function figure(ref) {
+  return `
+    <figure class="verse entry-verse">
+      <blockquote><p>${esc(verseText(ref))}</p></blockquote>
+      <figcaption>${esc(ref)} <span class="muted">(NIV)</span></figcaption>
+    </figure>`;
+}
+
+function quoteWords(words) {
+  return words.slice(0, 2).map((w) => `“${w}”`).join(' and ');
+}
+
+/** The verse block shown inside an unfolded entry (empty when there's no verse). */
+export function entryVerseBlock(entry, type = 'entries') {
+  const v = entryVerses(entry, type);
+  if (!v) return '';
+  const p = v.primary;
+  let why;
+  if (v.comfort) why = p.note; // in grief, don't quote the hard words back
+  else if (v.fallback) why = 'A gentle word for today.';
+  else if (p.cycled) why = `Another verse for what you ${type === 'moments' ? 'noted' : 'wrote'}.`;
+  else why = `This sounds like ${p.label}${p.matched.length ? ` (you wrote ${quoteWords(p.matched)})` : ''}. ${p.note}`;
+  const s = v.second;
+  return `
+    <div class="entry-verses" data-entry-verses="${esc(entry.id)}" data-verse-type="${type}" tabindex="-1">
+      ${figure(p.ref)}
+      <p class="entry-why">${esc(why)}</p>
+      ${s ? `
+        <p class="entry-and">And for ${esc(s.label)}${s.matched.length ? ` (${esc(quoteWords(s.matched))})` : ''}:</p>
+        ${figure(s.ref)}` : ''}
+      ${v.danger ? `<p class="verse-help" role="note">If you’re thinking about ending your life or might hurt yourself,
+        please reach out now to someone you trust or your local emergency number. In the US you can call or text 988.</p>` : ''}
+      <button type="button" class="btn btn-quiet btn-verse" data-another-verse="${esc(entry.id)}"
+        aria-label="Another verse for this ${type === 'moments' ? 'moment' : 'entry'}">Another verse</button>
+    </div>`;
+}
+
+/**
+ * A moment's verse block, folded under "A verse for this moment" (open on
+ * Today, closed in the Journal so past days stay easy to skim).
+ */
+export function momentVerseFold(m, open = false) {
+  const block = entryVerseBlock(m, 'moments');
+  if (!block) return '';
+  return `
+    <details class="moment-verse"${open ? ' open' : ''}>
+      <summary>A verse for this moment</summary>
+      ${block}
+    </details>`;
+}

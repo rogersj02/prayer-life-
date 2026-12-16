@@ -12,7 +12,7 @@
  */
 
 import { VERSES, findWords } from './verses.js';
-import { EVENING_PROMPTS, SEASONS, VERSES as DAY_VERSES } from './content.js';
+import { EVENING_PROMPTS, SEASONS, VERSES as DAY_VERSES, momentKinds } from './content.js';
 import { addDays, dayKey, dayNumber } from './dates.js';
 
 /** Extra verses (NIV) used only here, many of them the anchor verses of "Leaving a Legacy". */
@@ -345,7 +345,7 @@ export function collectEntries(days, prayers, start, end) {
     }
     for (const n of day.noticed) out.push({ id: n.id, date: day.date, at: n.at, kind: 'noticed', text: n.text });
     for (const w of day.work) out.push({ id: w.id, date: day.date, at: w.at, kind: 'work', text: [w.title, w.context].filter(Boolean).join('. ') });
-    for (const m of day.moments) out.push({ id: m.id, date: day.date, at: m.at, kind: 'moment', text: [m.text, m.note].filter(Boolean).join('. '), who: m.who, showedUp: m.kind });
+    for (const m of day.moments) out.push({ id: m.id, date: day.date, at: m.at, kind: 'moment', text: [m.text, m.note].filter(Boolean).join('. '), who: m.who, showedUp: m.kind, showedUpAll: momentKinds(m) });
     for (const { key, label } of EVENING_PROMPTS) {
       const text = day.reflection[key].trim();
       if (text) out.push({ id: `${day.date}:${key}`, date: day.date, at: `${day.date}T21:00:00`, kind: 'reflection', text, prompt: label });

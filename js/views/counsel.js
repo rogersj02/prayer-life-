@@ -78,12 +78,13 @@ export function renderCounsel(box) {
   $('#share-wins', box).addEventListener('click', () => {
     const fruitIds = new Set(fruit.map((f) => f.id));
     const goodMoments = entries.filter((e) => e.kind === 'moment' && !fruitIds.has(e.id)
-      && ['open', 'grace'].includes(MOMENT_KINDS[e.showedUp]?.tone));
+      && (e.showedUpAll || [e.showedUp]).some((k) => ['open', 'grace'].includes(MOMENT_KINDS[k]?.tone)));
     const winText = (e) => {
       if (e.kind === 'repent') return `Made it right after: ${e.text.split('\n')[0]}`;
       if (e.kind === 'moment') {
         const how = MOMENT_KINDS[e.showedUp];
-        return how.tone === 'grace' ? `${e.who} prayed for me: ${e.text}` : `${how.short} (${e.who}): ${e.text}`;
+        const all = (e.showedUpAll || [e.showedUp]).map((k) => MOMENT_KINDS[k]?.short).filter(Boolean).join(', ');
+        return how.tone === 'grace' ? `${e.who} prayed for me: ${e.text}` : `${all} (${e.who}): ${e.text}`;
       }
       return e.text;
     };

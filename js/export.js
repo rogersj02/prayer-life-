@@ -6,10 +6,11 @@
 
 import { listDays, listPrayers } from './store.js';
 import {
-  DRIVERS, EVENING_PROMPTS, MOMENT_KINDS, PRAYER, REPAIR_ACTIONS, REPAIR_STATUS,
+  DRIVERS, EVENING_PROMPTS, PRAYER, REPAIR_ACTIONS, REPAIR_STATUS,
 } from './content.js';
 import { dayKey, formatDay, formatTime } from './dates.js';
 import { verseText } from './verses.js';
+import { kindsText } from './moment-kinds.js';
 
 export function exportMarkdown() {
   const out = ['# Safe and Seen: Journal', '', `> ${PRAYER.stanzas.join(' ')}`, `> (${PRAYER.source})`, ''];
@@ -33,7 +34,7 @@ export function exportMarkdown() {
     if (day.moments.length) {
       out.push('### Moments', '');
       for (const m of day.moments) {
-        out.push(`- ${formatTime(m.at)}, **${m.who}**: ${m.text} _(${MOMENT_KINDS[m.kind].short.toLowerCase()})_`);
+        out.push(`- ${formatTime(m.at)}, **${m.who}**: ${m.text} _(${kindsText(m, { lower: true })})_`);
         if (m.note) out.push(`  ${m.note.trim().replace(/\s*\n\s*/g, ' ')}`);
       }
       out.push('');

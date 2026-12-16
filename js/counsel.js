@@ -62,8 +62,10 @@ export function counselSignals(entries, counsel) {
       continue;
     }
     const hard = findWords(struggleWords, e.text);
-    if (e.kind === 'moment' && CLOSED_TONES.has(e.showedUp) && CLOSE_PEOPLE.has(e.who)) {
-      hard.push(MOMENT_KINDS[e.showedUp].short.toLowerCase());
+    if (e.kind === 'moment' && CLOSE_PEOPLE.has(e.who)) {
+      for (const k of e.showedUpAll || [e.showedUp]) {
+        if (CLOSED_TONES.has(k)) hard.push(MOMENT_KINDS[k].short.toLowerCase());
+      }
     }
     const good = findWords(fruitWords, e.text);
     const close = (e.kind === 'moment' && CLOSE_PEOPLE.has(e.who))
@@ -81,5 +83,8 @@ export function counselText(item, kindLabel, dateLabel) {
   const head = [`${dateLabel} (${kindLabel})`];
   if (item.who) head.push(`With: ${item.who}`);
   if (item.prompt) head.push(item.prompt);
+  if (item.kind === 'moment' && item.showedUpAll?.length) {
+    head.push(`How I showed up: ${item.showedUpAll.map((k) => MOMENT_KINDS[k]?.short).filter(Boolean).join(', ')}`);
+  }
   return [...head, item.text.trim(), '', `(From Safe and Seen · ${item.date} · ${item.group})`].join('\n');
 }

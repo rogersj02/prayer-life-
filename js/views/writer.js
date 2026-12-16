@@ -30,7 +30,7 @@ let uidCounter = 0;
  * @param {HTMLElement} box
  * @param {{ heading?: string, onChange?: Function }} options
  */
-export function renderWriter(box, { heading = 'Journal', onChange = () => {} } = {}) {
+export function renderWriter(box, { heading = 'Journal', onChange = () => {}, justSaved = '' } = {}) {
   const today = dayKey();
   const prefix = `w${(uidCounter += 1)}`;
   const day = getDay(today);
@@ -44,7 +44,9 @@ export function renderWriter(box, { heading = 'Journal', onChange = () => {} } =
     <section class="card writer" aria-labelledby="${prefix}-h">
       <h2 class="card-label" id="${prefix}-h">${esc(heading)}</h2>
       ${entries.length || loose.length ? `<div class="writer-saved" role="group" aria-label="Saved today">
-        ${entries.map((e) => entryFold(e, today, { label: 'Saved', pages: filed.filter((p) => p.entry === e.id) })).join('')}
+        ${entries.map((e) => entryFold(e, today, {
+          label: 'Saved', open: e.id === justSaved, pages: filed.filter((p) => p.entry === e.id),
+        })).join('')}
         ${pageThumbs(loose)}
       </div>` : ''}
       <div class="field writer-title">
@@ -117,10 +119,18 @@ export function renderWriter(box, { heading = 'Journal', onChange = () => {} } =
       return;
     }
     drafts.forEach((p) => setPage(today, p.id, { filed: true, entry: id }));
-    renderWriter(box, { heading, onChange });
-    toast(drafts.length ? `Journal entry saved with ${drafts.length === 1 ? 'its photo' : `${drafts.length} photos`}` : 'Journal entry saved');
+    const saved = id;
+    renderWriter(box, { heading, onChange, justSaved: saved });
+    // Show the entry just saved, open, with its verse (or go straight to a fresh box if it has none).
+    const verse = box.querySelector(`[data-entry-verses="${CSS.escape(saved)}"]`);
+    toast(`${drafts.length ? `Journal entry saved with ${drafts.length === 1 ? 'its photo' : `${drafts.length} photos`}` : 'Journal entry saved'}${verse ? '. Here’s a verse for it.' : ''}`);
     onChange();
-    $('textarea', box)?.focus();
+    if (!verse) {
+      $('textarea', box)?.focus();
+      return;
+    }
+    verse.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    verse.focus({ preventScroll: true });
   });
 
   autoGrow(area);

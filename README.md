@@ -145,7 +145,7 @@ On first launch the app adds one example day (yesterday, marked **Sample**) so y
 The Morning screen counts mornings gently: "3 mornings in a row" or "You've prayed this on 12 mornings. Today is new." It never mentions a missed day or a broken streak.
 
 ## Customise
-All the words are in `js/content.js`: the prayer, questions, verses, people chips and evening prompts. The Work verses live in `js/verses.js`: 60 NIV verses grouped by theme (hard conversations, pressure, mistakes, integrity, decisions, change, provision, weariness, good news, leading others, the work itself). Each theme has a list of words; the app picks the theme whose words appear most in your event and context. It all runs on the phone, so nothing you write is sent anywhere to choose a verse. Colours and fonts are CSS variables at the top of `css/styles.css`.
+All the words are in `js/content.js`: the prayer, questions, verses, people chips and evening prompts. The verses for journal entries and work events live in `js/verses.js`: 210 NIV verses (checked word for word) in 52 themes of everyday life, from hard conversations and hiring to marriage, sons, grief, loneliness and creation, plus gentle general verses for when nothing stands out. Each theme has keywords; the matcher folds word endings (pay, paid, paying), matches whole words only ("son" never matches "person"), scores phrases above single words, ignores very common words like God, good and day, and picks the best theme, with a second verse when an entry clearly holds a second idea. Entries about grief or crisis only ever get comfort verses. Tap **Another verse** on an entry to see other fitting ones. It all runs on the phone, so nothing you write is sent anywhere to choose a verse. Colours and fonts are CSS variables at the top of `css/styles.css`.
 
 **After changing any file, bump `VERSION` in `sw.js`** (for example to `'v2'`) so installed copies pick up the update. The app refreshes in the background and shows the new version the next time it opens.
 
@@ -158,7 +158,8 @@ sw.js                   Service worker: offline cache and notification taps
 css/styles.css          All styles, with light and dark mode and reduced motion
 js/app.js               Starts the app and switches screens (#pray, #carry, #reflect, #journal)
 js/content.js           Prayer, questions, verses, prompts
-js/verses.js            Work verse library and matcher
+js/verses.js            Verse library and matcher (journal entries and work events)
+js/entry-verses.js      The verse shown under each journal entry
 js/store.js             Saved data (localStorage), rhythm, sample day, import/export JSON, merging
 js/crypto.js            Passphrase → key, and encrypt/decrypt (Web Crypto)
 js/sync.js              Cloud sync: download, merge, upload

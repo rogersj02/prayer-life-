@@ -10,7 +10,7 @@
  *   days: {
  *     "2026-12-04": {
  *       date, prayed, prayedAt,
- *       moments: [{ id, who, text, note, kind (see MOMENT_KINDS), at }],
+ *       moments: [{ id, who, text, note, kind (see MOMENT_KINDS; the first choice), kinds? (every choice, newer moments), at }],
  *       work: [{ id, title, context, verse, theme, at }],  // work events and their verse
  *       noticed: [{ id, text, at }],    // "where God showed up" notes
  *       entries: [{ id, title, text, at, changed }],  // free journal writing (title optional)
@@ -41,7 +41,7 @@
  */
 
 import {
-  DEFAULT_PEOPLE, OTHER_PERSON, EVENING_PROMPTS, SEASONS, MOMENT_KINDS, DEFAULT_KIND, DRIVERS, REPAIR_ACTIONS, REPAIR_STATUS,
+  DEFAULT_PEOPLE, OTHER_PERSON, EVENING_PROMPTS, SEASONS, MOMENT_KINDS, DEFAULT_KIND, cleanKinds, momentKinds, DRIVERS, REPAIR_ACTIONS, REPAIR_STATUS,
 } from './content.js';
 import { dayKey, addDays } from './dates.js';
 
@@ -100,6 +100,8 @@ function cleanDay(date, raw = {}) {
           text: m.text,
           note: typeof m.note === 'string' ? m.note : '',
           kind: MOMENT_KINDS[m.kind] ? m.kind : DEFAULT_KIND,
+          // Several choices (added later): only when saved that way, so older moments stay as they were.
+          ...(Array.isArray(m.kinds) ? { kinds: momentKinds(m) } : {}),
           at: m.at || new Date(`${date}T12:00:00`).toISOString(),
           changed: Number(m.changed) || 0,
         }))
@@ -468,27 +470,36 @@ export function setPrayed(date, prayed) {
   save();
 }
 
-export function addMoment(date, { who, text, kind, note = '' }) {
+export function addMoment(date, { who, text, kind, kinds, note = '' }) {
+  const chosen = cleanKinds(kinds || [kind]);
   ensureDay(date).moments.push({
     id: uid(),
     who,
     text: text.trim(),
     note: note.trim(),
-    kind: MOMENT_KINDS[kind] ? kind : DEFAULT_KIND,
+    kind: chosen[0], // the first choice, read by older versions of the app
+    kinds: chosen,
     at: new Date().toISOString(),
     changed: Date.now(),
   });
   save();
 }
 
-/** Change a saved moment: { who, text, note, kind }. */
+/** Change a saved moment: { who, text, note, kind or kinds }. */
 export function updateMoment(date, id, patch) {
   const m = state.days[date]?.moments.find((x) => x.id === id);
   if (!m) return;
   if (typeof patch.who === 'string' && patch.who) m.who = patch.who;
   if (typeof patch.text === 'string' && patch.text.trim()) m.text = patch.text.trim();
   if (typeof patch.note === 'string') m.note = patch.note.trim();
-  if (MOMENT_KINDS[patch.kind]) m.kind = patch.kind;
+  if (Array.isArray(patch.kinds)) {
+    const chosen = cleanKinds(patch.kinds, m.kind);
+    m.kind = chosen[0];
+    m.kinds = chosen;
+  } else if (MOMENT_KINDS[patch.kind]) {
+    m.kind = patch.kind;
+    if (m.kinds) m.kinds = [patch.kind];
+  }
   m.changed = Date.now();
   save();
 }

@@ -15,6 +15,36 @@ import { esc, $ } from '../dom.js';
 import { renderCounsel } from './counsel.js';
 import { openShare } from './share.js';
 import { growthRibbon, seasonRibbon } from './flow.js';
+import { MOMENT_KINDS } from '../content.js';
+import { countKinds } from '../moment-kinds.js';
+
+/**
+ * "How I showed up" this year. Each moment counts once in the total and once
+ * under each thing chosen, and once in each group it touches.
+ */
+function showedUpHtml(moments) {
+  if (!moments.length) return '';
+  const { total, byKind, byTone } = countKinds(moments);
+  const n = (x, one, many) => `${x} ${x === 1 ? one : many}`;
+  const row = (tone, title) => {
+    const keys = Object.keys(MOMENT_KINDS).filter((k) => MOMENT_KINDS[k].tone === tone && byKind.has(k));
+    if (!keys.length) return '';
+    return `<li><strong>${esc(title)}: ${n(byTone[tone], 'moment', 'moments')}</strong>
+      <span class="muted">${keys.map((k) => `${esc(MOMENT_KINDS[k].short)} ${byKind.get(k)}`).join(' · ')}</span></li>`;
+  };
+  return `
+    <section aria-labelledby="showed-label">
+      <h2 class="section-label" id="showed-label">How I showed up</h2>
+      <div class="card showed-up">
+        <p>${n(total, 'moment', 'moments')} noted this year.</p>
+        <ul class="showed-up-list">
+          ${row('open', 'Made room')}${row('closed', 'Hard moments')}${row('grace', 'Done for me')}${row('neutral', 'Just noted')}
+        </ul>
+        <p class="muted small">A moment with several choices counts once in the total and once under each choice,
+          so the groups can add up to more than the total.</p>
+      </div>
+    </section>`;
+}
 
 export const title = 'Your year';
 export const tab = 'journey'; // which tab to highlight
@@ -108,6 +138,8 @@ export function render(root) {
       </ul>
       <div id="tally-detail" class="card tally-detail" role="region" aria-live="polite"${openTile ? '' : ' hidden'}></div>
     </section>
+
+    ${showedUpHtml(days.filter((d) => d.date >= start && d.date <= upTo).flatMap((d) => d.moments))}
 
     <section aria-labelledby="threads-label">
       <h2 class="section-label" id="threads-label">Threads</h2>

@@ -3,7 +3,9 @@
  * The day's anchor verse, a quick way to note a "moment", and today's list.
  */
 
-import { VERSES, MOMENT_KINDS, DEFAULT_KIND } from '../content.js';
+import { VERSES, MOMENT_KINDS } from '../content.js';
+import { kindChips, kindTags, momentTone, readKinds } from '../moment-kinds.js';
+import { momentVerseFold } from '../entry-verses.js';
 import { dayKey, pickForDay, formatTime } from '../dates.js';
 import { addMoment, addPerson, allPeople, getDay, removeMoment } from '../store.js';
 import { esc, $, flash, toast } from '../dom.js';
@@ -57,23 +59,16 @@ export function render(root) {
 
       <fieldset>
         <legend>How did I show up? <span class="muted">(optional)</span></legend>
-        <div class="chips kind-chips">
-          ${Object.entries(MOMENT_KINDS).filter(([, k]) => k.tone !== 'grace').map(([kind, k]) => `
-            <label class="chip kind-chip kind-${k.tone}">
-              <input type="radio" name="kind" value="${kind}">
-              <span>${esc(k.label)}</span>
-            </label>`).join('')}
+        <p class="muted small kind-hint" id="kind-hint">Choose all that fit.</p>
+        <div class="chips kind-chips" role="group" aria-describedby="kind-hint">
+          ${kindChips()}
         </div>
       </fieldset>
 
       <fieldset>
         <legend>Or was it something done for me?</legend>
         <div class="chips kind-chips">
-          ${Object.entries(MOMENT_KINDS).filter(([, k]) => k.tone === 'grace').map(([kind, k]) => `
-            <label class="chip kind-chip kind-${k.tone}">
-              <input type="radio" name="kind" value="${kind}">
-              <span>${esc(k.label)}</span>
-            </label>`).join('')}
+          ${kindChips([], { grace: true })}
         </div>
         <p class="muted small">Choose who prayed above, and what they prayed in “Tell more”. These are counted in
           Your year as times God showed up through someone.</p>
@@ -113,7 +108,7 @@ function renderList(root, today) {
     list.innerHTML = `<li class="empty">Nothing yet. Small moments count.</li>`;
     return;
   }
-  list.innerHTML = [...moments].reverse().map((m) => momentItem(m, true)).join('');
+  list.innerHTML = [...moments].reverse().map((m) => momentItem(m, true, { openVerse: true })).join('');
   list.querySelectorAll('[data-remove]').forEach((btn) =>
     btn.addEventListener('click', () => {
       removeMoment(today, btn.dataset.remove);
@@ -124,16 +119,17 @@ function renderList(root, today) {
 }
 
 /** Shared markup for one moment (also used by the journal). */
-export function momentItem(m, removable = false) {
+export function momentItem(m, removable = false, { openVerse = false } = {}) {
   return `
-    <li class="moment moment-${MOMENT_KINDS[m.kind].tone}">
+    <li class="moment moment-${momentTone(m)}">
       <div class="moment-meta">
         <span class="moment-who">${esc(m.who)}</span>
-        <span class="tag tag-${MOMENT_KINDS[m.kind].tone}">${esc(MOMENT_KINDS[m.kind].short)}</span>
+        ${kindTags(m)}
         <time class="muted" datetime="${esc(m.at)}">${esc(formatTime(m.at))}</time>
       </div>
       <p class="moment-text">${esc(m.text)}</p>
       ${m.note ? `<p class="moment-note">${esc(m.note)}</p>` : ''}
+      ${momentVerseFold(m, openVerse)}
       <button type="button" class="link-button edit-link" data-edit-item="${esc(m.id)}"
         aria-label="Edit moment: ${esc(m.text)}">Edit</button>
       ${removable ? `<button type="button" class="icon-button" data-remove="${esc(m.id)}"
@@ -158,12 +154,12 @@ function wireForm(root, today) {
     const who = form.elements.who.value || 'Other';
     lastWho = who;
     const note = $('#moment-note', root);
-    const kind = form.elements.kind.value || DEFAULT_KIND;
+    const kinds = readKinds(form);
     const noteText = note.value;
-    addMoment(today, { who, text, note: noteText, kind });
+    addMoment(today, { who, text, note: noteText, kinds });
     // After a moment where I shut down or pushed, offer to log it for repair.
     const suggest = $('#repent-suggest', root);
-    if (MOMENT_KINDS[kind].tone === 'closed') {
+    if (kinds.some((k) => MOMENT_KINDS[k].tone === 'closed')) {
       suggest.innerHTML = '<a href="#repair" data-to-repent>Want to make this right? Log it under Repentance &amp; repair →</a>';
       suggest.dataset.who = who;
       suggest.dataset.text = [text, noteText.trim()].filter(Boolean).join('. ');
@@ -175,11 +171,11 @@ function wireForm(root, today) {
     input.value = '';
     note.value = '';
     autoGrow(note);
-    form.querySelectorAll('input[name="kind"]').forEach((r) => { r.checked = false; });
+    form.querySelectorAll('input[name="kinds"]').forEach((r) => { r.checked = false; });
     input.removeAttribute('aria-invalid');
     error.textContent = '';
     renderList(root, today);
-    const grace = MOMENT_KINDS[kind].tone === 'grace';
+    const grace = kinds.some((k) => MOMENT_KINDS[k].tone === 'grace');
     flash($('#moment-status', root), grace ? `Saved. ${who} prayed for you. Thank God for them.` : 'Saved. Thank you for noticing.');
     toast(grace ? 'Saved: prayed for me' : 'Moment saved');
   });

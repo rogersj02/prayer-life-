@@ -6,13 +6,14 @@
  * times of year go with certain patterns. Tap any square to see what's behind it.
  */
 
-import { DRIVERS, MOMENT_KINDS, SEASONS } from '../content.js';
+import { DRIVERS, SEASONS } from '../content.js';
 import { addDays, dayKey, formatDay, parseKey } from '../dates.js';
 import {
   addLifeEvent, listLifeEvents, listPrayers, listRepents, realDays, removeLifeEvent, tripDays,
 } from '../store.js';
 import { collectEntries, findThreads } from '../threads.js';
 import { esc, $, flash, toast } from '../dom.js';
+import { countKinds } from '../moment-kinds.js';
 import { openEventEditor, seasonFields, stillGoingField, wireSeasonFields } from './edit.js';
 
 export const title = 'God showing up';
@@ -322,8 +323,9 @@ function travelCompare() {
     const g = groups[where(date)];
     g.noticed += day.noticed.length;
     g.prayed += day.prayed ? 1 : 0;
-    g.closed += day.moments.filter((m) => MOMENT_KINDS[m.kind].tone === 'closed').length;
-    g.open += day.moments.filter((m) => MOMENT_KINDS[m.kind].tone === 'open').length;
+    const tones = countKinds(day.moments).byTone; // a moment counts once in each group it touches
+    g.closed += tones.closed;
+    g.open += tones.open;
     g.repents += day.repents.length;
     g.written += day.entries.filter((e) => e.text.trim()).length + day.pages.length;
   }

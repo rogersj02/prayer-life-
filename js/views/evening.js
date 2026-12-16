@@ -10,6 +10,7 @@ import { getDay, listRepents, setReflection } from '../store.js';
 import { handoff as repentHandoff } from './repair.js';
 import { esc, $, debounce, flash, toast } from '../dom.js';
 import { flowBar, nextCard } from './flow.js';
+import { countKinds } from '../moment-kinds.js';
 
 export const title = 'Evening';
 
@@ -122,19 +123,26 @@ export function render(root) {
 /**
  * "Today you noted 1 moment: made space."
  * "Today you noted 3 moments: made space (2) and rushed to fix (1)."
+ * Each moment counts once in the total and once under each thing chosen, so
+ * with several choices the labels can add up to more than the total.
  */
 function glance(moments) {
-  const counts = new Map();
-  for (const m of moments) counts.set(m.kind, (counts.get(m.kind) || 0) + 1);
+  const { total: n, byKind, byTone } = countKinds(moments);
+  const labelled = [...byKind.values()].reduce((a, b) => a + b, 0);
+  const showCounts = [...byKind.values()].some((c) => c > 1) || labelled > n;
   const parts = Object.keys(MOMENT_KINDS)
-    .filter((k) => counts.has(k))
+    .filter((k) => byKind.has(k))
     .map((k) => {
       const label = MOMENT_KINDS[k].short.toLowerCase();
-      return [...counts.values()].some((c) => c > 1) ? `${label} (${counts.get(k)})` : label;
+      return showCounts ? `${label} (${byKind.get(k)})` : label;
     });
   const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0];
-  const n = moments.length;
-  return `Today you noted ${n} moment${n === 1 ? '' : 's'}: ${list}.`;
+  let out = `Today you noted ${n} moment${n === 1 ? '' : 's'}: ${list}.`;
+  if (labelled > n) out += ' Some moments have more than one.';
+  if (byTone.open && byTone.closed) {
+    out += ` ${byTone.open} with room made and ${byTone.closed} with a door closed (a moment can be in both).`;
+  }
+  return out;
 }
 
 /** Let a textarea grow with its content so nothing is hidden. */
