@@ -76,6 +76,15 @@ async function photo(req: Request, store: ReturnType<typeof getStore>, key: stri
   return reply({ error: "method_not_allowed" }, 405);
 }
 
+/**
+ * Netlify's network compresses replies and adds a suffix to their ETag
+ * ("abc" becomes "abc-df"), and may mark it weak (W/"abc"). Undo both, or a
+ * device with the newest copy looks out of date and can never save.
+ */
+function cleanEtag(value: string | null): string | null {
+  return value ? value.trim().replace(/^W\//, "").replace(/-(?:df|gzip|gz|br|zstd)(?="?$)/, "") : null;
+}
+
 export default async (req: Request, context: Context) => {
   const token = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
   if (!TOKEN_PATTERN.test(token)) return reply({ error: "unauthorized" }, 401);
@@ -105,7 +114,7 @@ export default async (req: Request, context: Context) => {
     }
     if (!isEnvelope(parsed)) return reply({ error: "bad_request" }, 400);
 
-    const ifMatch = req.headers.get("if-match");
+    const ifMatch = cleanEtag(req.headers.get("if-match"));
     const result = ifMatch
       ? await store.set(key, body, { onlyIfMatch: ifMatch })
       : await store.set(key, body, { onlyIfNew: true });
