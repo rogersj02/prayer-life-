@@ -276,6 +276,16 @@ export const VERSES = {
   'Genesis 1:31': 'God saw all that he had made, and it was very good. And there was evening, and there was morning—the sixth day.',
 
   'Numbers 6:24–25': 'The Lord bless you and keep you; the Lord make his face shine on you and be gracious to you;',
+
+  'Genesis 1:27': 'So God created mankind in his own image, in the image of God he created them; male and female he created them.',
+  'Matthew 25:40': 'The King will reply, ‘Truly I tell you, whatever you did for one of the least of these brothers and sisters of mine, you did for me.’',
+  'Romans 12:1': 'Therefore, I urge you, brothers and sisters, in view of God’s mercy, to offer your bodies as a living sacrifice, holy and pleasing to God—this is your true and proper worship.',
+  'Proverbs 19:21': 'Many are the plans in a person’s heart, but it is the Lord’s purpose that prevails.',
+  'Deuteronomy 6:6–7': 'These commandments that I give you today are to be on your hearts. Impress them on your children. Talk about them when you sit at home and when you walk along the road, when you lie down and when you get up.',
+  'Joshua 24:15': 'But as for me and my household, we will serve the Lord.',
+  'Psalm 78:4': 'We will not hide them from their descendants; we will tell the next generation the praiseworthy deeds of the Lord, his power, and the wonders he has done.',
+  'Psalm 90:12': 'Teach us to number our days, that we may gain a heart of wisdom.',
+  'Ecclesiastes 3:1': 'There is a time for everything, and a season for every activity under the heavens:',
 };
 
 /**
@@ -297,6 +307,10 @@ export const VERSES = {
  *     Phrases score more than single words (2 points, 2.5 for 3+ words).
  *   - A keyword ending in * matches any word starting with it ("apolog*").
  *   - Very common words (God, good, day...) never count on their own.
+ *   - `near` finds an idea however it's worded: each rule is two to four
+ *     groups of words and a distance. It counts (2.5) when one word from every
+ *     group turns up within that many words, in any order. So "light in
+ *     others" and "what's good in people" both find "seeing the good".
  * Earlier themes win a tie.
  */
 export const THEMES = [
@@ -311,11 +325,16 @@ export const THEMES = [
       'stillborn', 'burial', 'buried', 'obituary', 'hospice', 'heartbroken', 'heartbreak', 'condolence*'],
     words: ['passed away', 'lost my mom', 'lost my mother', 'lost my mum', 'lost my dad', 'lost my father',
       'lost my wife', 'lost my husband', 'lost my son', 'lost my daughter', 'lost my brother', 'lost my sister',
+      'lost his son', 'lost his daughter', 'lost his wife', 'lost his dad', 'lost his mom', 'lost her son', 'lost her daughter',
+      'lost her husband', 'lost her dad', 'lost her mom', 'lost their son', 'lost their daughter', 'lost their baby', 'lost their child',
       'lost my friend', 'lost my best friend', 'lost our baby', 'lost the baby', 'lost a baby', 'lost my grandma',
       'lost my grandpa', 'lost my grandmother', 'lost my grandfather', 'lost a friend', 'lost a loved one',
       'miss her so', 'miss him so', 'miss them so', 'broken heart', 'broken hearted',
       'celebration of life', 'memorial service', 'put to sleep', 'the anniversary of his',
       'the anniversary of her', 'since he died', 'since she died'],
+    near: [
+      [['miss', 'missing', 'without'], ['grandpa', 'grandma', 'grandfather', 'grandmother', 'him', 'her', 'mom', 'dad', 'christmas'], ['first', 'without', 'today', 'still', 'gone', 'anymore'], 8],
+    ],
     verses: ['Psalm 34:18', 'Matthew 5:4', 'Psalm 147:3', '2 Corinthians 1:3–4', 'Revelation 21:4'],
   },
   {
@@ -329,6 +348,11 @@ export const THEMES = [
     words: ['cant go on', 'can not go on', 'cannot go on', 'want to die', 'wish i was dead', 'wish i were dead',
       'kill myself', 'end my life', 'end it all', 'hurt myself', 'self harm', 'no reason to live',
       'better off without me', 'no way out', 'no point in living', 'give up on life', 'life is falling apart',
+      'dont want to live', 'do not want to live', 'dont want to be here anymore', 'do not want to be here anymore',
+      'dont want to be alive', 'do not want to be alive', 'want to disappear', 'wish i could disappear', 'wish i was never born',
+      'want it to be over', 'want it all to be over', 'want the pain to stop', 'tired of living', 'taking my life', 'take my life',
+      'cant do this anymore', 'can not do this anymore', 'cannot do this anymore', 'cant keep going',
+      'cant see a way', 'not see a way', 'dont see a way', 'lost all hope', 'no hope', 'given up hope', 'losing hope',
       'falling apart inside', 'my world fell apart', 'i broke down', 'broke down crying', 'broke down in tears',
       'rock bottom', 'end of my rope', 'cant take it', 'cant take this',
       'too much to bear', 'panic attack', 'dark place', 'darkest place', 'lost everything', 'feel broken',
@@ -350,6 +374,15 @@ export const THEMES = [
       'plant a seed', 'planted a seed', 'planting seeds', 'part of his plan', 'for such a time', 'here am i',
       'send me', 'his hands and feet', 'be a light', 'point them to', 'pointed them to'],
     weak: ['impact', 'influence', 'useful'],
+    near: [
+      [['show', 'shine', 'share', 'bring', 'point', 'see', 'reflect', 'talk', 'tell', 'told'],
+        ['others', 'people', 'them', 'him', 'her', 'world', 'someone', 'guy', 'man', 'coworker', 'coworkers', 'friend', 'neighbor'],
+        ['god', 'jesus', 'christ', 'gospel', 'faith', 'testimony'], 8],
+      [['share'], ['faith', 'gospel', 'testimony', 'jesus'], 3],
+      [['talk', 'tell', 'told', 'share'], ['about'], ['jesus', 'god', 'christ', 'faith'], 7],
+      [['god', 'jesus', 'christ'], ['show', 'through'], ['me', 'my'], 7],
+      [['people', 'others', 'them', 'team', 'boys', 'kids'], ['see'], ['god', 'jesus', 'christ'], 6],
+    ],
     verses: ['Ephesians 2:10', '1 Peter 4:10', 'Matthew 5:16', '2 Corinthians 4:7', 'Isaiah 6:8'],
   },
   {
@@ -361,6 +394,9 @@ export const THEMES = [
       'what god will do', 'their future', 'his future', 'her future', 'believe in them', 'believe in him',
       'believe in her', 'pray for them', 'praying for them', 'come to faith', 'a better life', 'a new life'],
     weak: ['future', 'could do', 'hope and', 'turn around', 'turned around'],
+    near: [
+      [['hope', 'pray', 'want', 'wish'], ['him', 'her', 'them', 'he', 'she', 'they', 'friend', 'brother'], ['know', 'find', 'find', 'come', 'see', 'get', 'better', 'saved'], 8],
+    ],
     verses: ['Romans 15:13', 'Philippians 1:6', 'Jeremiah 29:11', 'Ephesians 3:20–21', '1 Corinthians 13:7'],
   },
   {
@@ -374,7 +410,50 @@ export const THEMES = [
       'image of god', 'wonderfully made', 'so much promise', 'rough around the edges', 'diamond in the rough',
       'look past', 'looked past'],
     weak: ['worth', 'value', 'valued', 'treasure', 'promise', 'their heart', 'his heart', 'her heart'],
-    verses: ['1 Samuel 16:7', 'Ephesians 2:10', 'Psalm 139:14', '2 Corinthians 5:17', 'Ecclesiastes 3:11'],
+    near: [
+      [['see', 'look', 'find', 'notice', 'recognize', 'spot', 'bring', 'there'],
+        ['good', 'light', 'best', 'gift', 'gifts', 'strength', 'strengths', 'talent', 'gold', 'worth', 'value', 'heart'],
+        ['others', 'people', 'everyone', 'someone', 'them', 'him', 'her', 'person', 'each', 'man', 'men', 'woman', 'guys', 'team'], 8],
+      [['what', 'how'], ['see', 'saw'], ['him', 'her', 'them'], 5],
+      [['something', 'so'], ['good', 'special', 'beautiful'], ['everyone', 'him', 'her', 'them', 'people', 'person'], 10],
+      [['gods', 'god'], ['image', 'fingerprints', 'child', 'handiwork'], 6],
+    ],
+    verses: ['Genesis 1:27', 'Ephesians 2:10', 'Psalm 139:14', '1 Samuel 16:7', 'Ecclesiastes 3:11'],
+  },
+  {
+    key: 'made',
+    label: 'how God makes people',
+    note: 'Every person you meet was made by God, on purpose. Looking for that in someone is a good way to love them.',
+    words: ['made in his image', 'image of god', 'fearfully and wonderfully', 'child of god', 'children of god'],
+    near: [
+      [['god', 'lord', 'he'], ['made', 'make', 'create', 'design', 'form', 'shape'],
+        ['them', 'him', 'her', 'us', 'me', 'people', 'everyone', 'person', 'each', 'boys', 'kids', 'son', 'daughter', 'wife'], 5],
+    ],
+    verses: ['Psalm 139:14', 'Genesis 1:27', 'Ephesians 2:10', '1 Samuel 16:7'],
+  },
+  {
+    key: 'glory',
+    label: 'honoring God',
+    note: 'Ordinary things done for God become worship. He sees the heart you bring to them.',
+    strong: ['glorify', 'worship', 'worshiped', 'worshipping', 'worshiping', 'glory to god', 'glory of god', 'gods glory',
+      'living sacrifice'],
+    near: [
+      [['honor', 'honors', 'honour', 'please', 'praise', 'glory', 'glorify'], ['god', 'lord', 'jesus', 'christ'], 4],
+    ],
+    verses: ['1 Corinthians 10:31', 'Colossians 3:17', 'Romans 12:1', 'Matthew 5:16', 'Psalm 115:1'],
+  },
+  {
+    key: 'helping',
+    label: 'helping others',
+    note: 'When you help someone, Jesus counts it as done for him.',
+    strong: ['helped out', 'lend a hand', 'lent a hand', 'gave a hand', 'volunteer', 'volunteered', 'volunteering'],
+    near: [
+      [['help', 'serve', 'fix', 'carry', 'assist', 'care', 'support', 'drove', 'brought', 'took'],
+        ['others', 'people', 'someone', 'somebody', 'neighbor', 'neighbors', 'friend', 'friends', 'stranger', 'guy',
+          'man', 'woman', 'lady', 'family', 'them', 'him', 'her', 'couple', 'widow'], 3],
+      [['took', 'brought', 'drop', 'made', 'deliver'], ['meal', 'food', 'dinner', 'groceries', 'soup'], ['to', 'for', 'over'], 5],
+    ],
+    verses: ['Matthew 25:40', 'Galatians 6:2', 'Hebrews 13:16', '1 Peter 4:10', 'Proverbs 3:27'],
   },
   {
     key: 'mentoring',
@@ -382,7 +461,8 @@ export const THEMES = [
     note: 'What God has poured into you is meant to be passed on. Investing in someone is kingdom work.',
     strong: ['mentor', 'mentors', 'mentoring', 'mentored', 'mentee', 'mentees', 'disciple', 'discipling',
       'discipleship', 'apprentice', 'protege'],
-    words: ['intern', 'interns', 'internship', 'teach', 'teaching', 'taught', 'train', 'training', 'trained',
+    words: ['coach him', 'coach her', 'show him how', 'showed him how', 'taught him', 'teach him', 'learn from me',
+      'intern', 'interns', 'internship', 'teach', 'teaching', 'taught', 'train', 'training', 'trained',
       'pour into', 'poured into', 'pouring into', 'invest in', 'invested in', 'investing in', 'pass on',
       'passing on', 'show the ropes', 'showed him the ropes', 'next generation', 'younger guys', 'younger men',
       'younger man', 'younger guy', 'younger woman', 'younger women', 'walk alongside', 'walking alongside'],
@@ -401,6 +481,9 @@ export const THEMES = [
       'job search', 'job hunt', 'job hunting', 'called me to', 'god called', 'felt called', 'called by god', 'new career', 'career change',
       'what god made me', 'right person for', 'right people'],
     weak: ['position', 'role', 'offer', 'job', 'career', 'applied'],
+    near: [
+      [['help', 'get', 'find', 'give', 'need'], ['someone', 'him', 'her', 'them', 'people', 'others', 'guy', 'friend'], ['job', 'work', 'role', 'position'], 7],
+    ],
     verses: ['Ephesians 2:10', 'Colossians 3:23–24', 'Proverbs 16:9', 'Proverbs 22:29', '1 Corinthians 10:31'],
   },
   {
@@ -426,6 +509,10 @@ export const THEMES = [
       'wrote a note', 'thank you note', 'spoke life', 'speak life', 'believed in me', 'pep talk', 'proud of him',
       'proud of her', 'proud of them', 'proud of you'],
     weak: ['cheered', 'praised'],
+    near: [
+      [['told', 'tell', 'text', 'let'], ['him', 'her', 'them', 'buddy', 'friend'], ['great', 'proud', 'matter', 'appreciate', 'believe'], 9],
+      [['great', 'good', 'amazing'], ['work', 'job'], ['told', 'him', 'her', 'them'], 7],
+    ],
     verses: ['1 Thessalonians 5:11', 'Hebrews 3:13', 'Hebrews 10:24–25', 'Proverbs 16:24', 'Ephesians 4:29'],
   },
   {
@@ -439,6 +526,12 @@ export const THEMES = [
       'without them knowing', 'secretly paid', 'quietly paid', 'bless them', 'blessed them', 'bless someone',
       'cheerful giver', 'gave generously', 'give generously', 'sowed', 'groceries for'],
     weak: ['give', 'gave', 'giving', 'gift', 'share', 'shared', 'sharing', 'quietly', 'secretly', 'tip'],
+    near: [
+      [['gave', 'give', 'left', 'slip', 'paid'], ['tip', 'cash', 'money', 'stranger', 'someone'], 6],
+      [['gave', 'give', 'bless'], ['jacket', 'coat', 'money', 'cash', 'food', 'ride', 'shoes', 'tools', 'gift', 'extra', 'away'], ['him', 'her', 'them', 'man', 'woman', 'someone', 'people', 'others', 'stranger', 'family', 'guy', 'kid', 'friend'], 9],
+      [['dont', 'didnt', 'never', 'without', 'no', 'not'], ['anyone', 'anybody', 'one', 'nobody', 'credit'], ['know', 'knew', 'told', 'tell', 'seek'], 9],
+      [['did', 'do'], ['kind', 'nice'], ['something', 'thing'], 5],
+    ],
     verses: ['Matthew 6:3–4', 'Hebrews 13:16', '2 Corinthians 9:7', 'Proverbs 11:25', 'Acts 20:35'],
   },
   {
@@ -454,6 +547,9 @@ export const THEMES = [
       'a meal for', 'do to others', 'would want to be treated', 'act of kindness', 'acts of kindness',
       'random act', 'went out of my way', 'go out of my way', 'the golden rule', 'for their trouble'],
     weak: ['dinner', 'lunch', 'meal', 'treat', 'treated', 'kindness', 'kind', 'bill', 'tab'],
+    near: [
+      [['paid', 'cover', 'bought'], ['bill', 'dinner', 'lunch', 'meal', 'coffee', 'check', 'tab', 'table'], 6],
+    ],
     verses: ['Luke 6:31', 'Hebrews 13:16', 'Proverbs 3:27', 'Romans 12:10', 'Galatians 6:10'],
   },
   {
@@ -469,6 +565,9 @@ export const THEMES = [
       'set it right', 'set things right', 'to make up', 'replace it', 'replaced it', 'pay for the damage',
       'paid for the damage', 'clean up my mess', 'admitted i was wrong', 'admit i was wrong', 'i was wrong',
       'to make it up to'],
+    near: [
+      [['tell', 'told', 'admit', 'say'], ['i'], ['wrong'], 8],
+    ],
     verses: ['Luke 19:8', 'Matthew 5:23–24', 'Proverbs 28:13', 'Romans 12:18', '1 John 1:9'],
   },
   {
@@ -485,6 +584,9 @@ export const THEMES = [
       'kept them up', 'woke them', 'woke the neighbors', 'complained about us', 'shushed',
       'take turns', 'make room', 'made room', 'their space', 'others first', 'put others'],
     weak: ['neighbor', 'neighbors', 'neighbour', 'neighbours', 'other people'],
+    near: [
+      [['we', 'i', 'our'], ['loud', 'late', 'rude', 'way'], ['they', 'them', 'their', 'others', 'people'], 10],
+    ],
     verses: ['Philippians 2:3–4', 'Romans 12:18', '1 Corinthians 10:24', 'Romans 15:2', '1 Corinthians 13:4–5'],
   },
   {
@@ -492,9 +594,13 @@ export const THEMES = [
     label: 'humility',
     note: 'Humility isn’t thinking less of yourself; it’s making room for God and for others. He lifts the humble.',
     strong: ['humble', 'humbled', 'humbling', 'humility', 'prideful', 'arrogant', 'arrogance', 'conceited'],
-    words: ['pride', 'proud', 'ego', 'boast', 'boasted', 'boasting', 'brag', 'bragged', 'bragging', 'show off',
+    words: ['to be right', 'be right more than', 'prove my point', 'win the argument',
+      'pride', 'proud', 'ego', 'boast', 'boasted', 'boasting', 'brag', 'bragged', 'bragging', 'show off',
       'showing off', 'showed off', 'full of myself', 'take a back seat', 'not about me', 'let others go first',
       'need to be right', 'had to be right', 'look good', 'my own glory', 'self centered', 'self-centered'],
+    near: [
+      [['want', 'wanted', 'took', 'take', 'need'], ['credit', 'recognition', 'praise', 'applause'], 4],
+    ],
     verses: ['James 4:10', 'Philippians 2:3–4', 'Micah 6:8', 'Proverbs 11:2', '1 Peter 5:6'],
   },
   {
@@ -508,6 +614,10 @@ export const THEMES = [
       'asked forgiveness', 'ask forgiveness', 'asked for forgiveness', 'ask for forgiveness', 'hold a grudge',
       'holding a grudge', 'held a grudge', 'hurt me', 'hurt him', 'hurt her', 'hurt them', 'wronged me',
       'betrayed', 'betrayal'],
+    near: [
+      [['what', 'how'], ['he', 'she', 'they'], ['did', 'said', 'treated', 'hurt'], ['me', 'us'], 8],
+      [['hold', 'holding', 'let'], ['against', 'grudge', 'past'], 8],
+    ],
     verses: ['Ephesians 4:32', 'Colossians 3:13', 'Matthew 6:14', '1 John 1:9', 'Psalm 103:12'],
   },
   {
@@ -521,6 +631,9 @@ export const THEMES = [
       'smooth things over', 'smoothed things over', 'bury the hatchet', 'common ground', 'meet in the middle',
       'patch things up', 'patched things up', 'reach out to', 'reached out to', 'mend', 'mended', 'peace with'],
     weak: ['peace'],
+    near: [
+      [['fix', 'mend', 'heal', 'repair', 'right'], ['between', 'us'], 5],
+    ],
     verses: ['Romans 12:18', 'Matthew 5:9', 'Hebrews 12:14', 'Romans 14:19', 'James 3:18'],
   },
   {
@@ -549,6 +662,9 @@ export const THEMES = [
       'dinner with', 'hung out', 'hang out', 'catch up with', 'caught up with', 'old friend', 'best friend',
       'brothers in christ', 'church family'],
     weak: ['group', 'community', 'together'],
+    near: [
+      [['men', 'guys', 'brothers', 'buddies', 'friends'], ['met', 'meet', 'together', 'fire', 'around', 'breakfast', 'dinner', 'lunch', 'coffee', 'tonight', 'need', 'keep'], 7],
+    ],
     verses: ['Hebrews 10:24–25', 'Proverbs 27:17', 'Ecclesiastes 4:9–10', 'Proverbs 17:17', 'Acts 2:46–47'],
   },
 
@@ -558,10 +674,30 @@ export const THEMES = [
     label: 'marriage',
     note: 'Marriage is a cord of three strands. God is in it with you both, in the ordinary days too.',
     strong: ['marriage', 'married', 'spouse', 'anniversary', 'wedding'],
-    words: ['marry', 'newlywed', 'newlyweds', 'fiancee', 'fiance', 'date night',
+    words: ['my wife', 'fell in love', 'went on a date', 'date with my wife', 'time with my wife',
+      'marry', 'newlywed', 'newlyweds', 'fiancee', 'fiance', 'date night',
       'our marriage', 'vows', 'my bride', 'as a husband', 'be a better husband', 'love my wife'],
     weak: ['engaged', 'wife', 'husband', 'my wife', 'my husband'],
+    near: [
+      [['wife', 'bride', 'she'], ['love', 'talk', 'sat', 'date', 'hand', 'hands', 'dinner', 'walk', 'together', 'laugh', 'close', 'connect', 'hard'], 8],
+      [['love'], ['her', 'wife'], ['better', 'well', 'more'], 5],
+      [['wife'], ['gift', 'beautiful', 'strong', 'support', 'patient', 'grace', 'thank', 'appreciate', 'best', 'amazing', 'proud', 'listened', 'helped', 'home'], 8],
+      [['date', 'fell', 'married'], ['her', 'she', 'wife'], 8],
+    ],
     verses: ['Ephesians 5:25', 'Ecclesiastes 4:12', '1 Corinthians 13:4–5', 'Colossians 3:19', '1 Peter 3:7'],
+  },
+  {
+    key: 'faithhome',
+    nearWeight: 3.5, // more particular than fatherhood in general
+    label: 'raising your children in faith',
+    note: 'Children learn God’s ways a little at a time, at home and along the road. Yours are learning them from you.',
+    strong: ['family devotion', 'family devotions', 'bedtime prayer', 'bedtime prayers', 'bedtime prayers', 'legacy of faith'],
+    near: [
+      [['kids', 'kid', 'child', 'son', 'sons', 'boys', 'boy', 'daughter', 'daughters', 'family', 'home', 'household', 'oldest', 'youngest'],
+        ['my', 'our', 'we', 'the'],
+        ['god', 'gods', 'lord', 'jesus', 'christ', 'faith', 'bible', 'scripture', 'pray', 'prayer', 'devotional', 'church'], 12],
+    ],
+    verses: ['Deuteronomy 6:6–7', 'Proverbs 22:6', 'Joshua 24:15', 'Psalm 78:4', 'Ephesians 6:4'],
   },
   {
     key: 'fatherhood',
@@ -574,6 +710,11 @@ export const THEMES = [
       'better father', 'bedtime', 'homework', 'school pickup', 'school run', 'his game', 'his practice',
       'their game', 'father son', 'raising them', 'raise them', 'raising boys', 'my daughter'],
     weak: ['dad', 'father', 'baby', 'school'],
+    near: [
+      [['my', 'our', 'the'], ['oldest', 'youngest', 'middle'], 2],
+      [['being', 'be', 'better', 'good'], ['dad', 'father'], 4],
+      [['kids', 'boys', 'son', 'sons', 'children', 'daughter', 'kid'], ['grow', 'proud', 'play', 'practice', 'game', 'school', 'taught', 'teach', 'lead', 'time', 'home', 'fishing', 'talk', 'asked'], 8],
+    ],
     verses: ['Ephesians 6:4', 'Proverbs 22:6', 'Psalm 127:3', 'Psalm 103:13', 'Colossians 3:21'],
   },
   {
@@ -585,6 +726,9 @@ export const THEMES = [
       'in law', 'my brother', 'my brothers', 'my sister', 'my sisters', 'family conflict', 'family drama',
       'family feud', 'family fight', 'family tension', 'family gathering', 'family dinner', 'fight with my brother',
       'fell out with', 'not talking to', 'the whole family', 'extended family', 'family reunion'],
+    near: [
+      [['brother', 'sister'], ['good', 'talk', 'place', 'fight', 'hard'], 8],
+    ],
     verses: ['Psalm 133:1', 'Proverbs 17:17', 'Proverbs 18:19', 'Genesis 33:4', 'Genesis 50:20'],
   },
   {
@@ -597,20 +741,42 @@ export const THEMES = [
       'honor my', 'visit my', 'my stepdad', 'my stepmom', 'my in laws', 'growing up', 'as a kid',
       'when i was young', 'my childhood', 'my upbringing'],
     weak: ['dad', 'father', 'childhood'],
+    near: [
+      [['call', 'visit', 'miss', 'see', 'hear'], ['dad', 'mom', 'father', 'mother', 'parents'], 4],
+    ],
     verses: ['Exodus 20:12', 'Ephesians 6:2–3', 'Proverbs 23:22', 'Isaiah 46:4', 'Psalm 71:18'],
   },
 
   /* ---- The heart ---- */
   {
+    key: 'lifepurpose',
+    label: 'purpose and calling',
+    note: 'God made you on purpose, and he’s not finished. The next faithful step is enough for today.',
+    strong: ['my purpose', 'gods purpose', 'true purpose', 'sense of purpose', 'find purpose', 'purpose in life',
+      'purpose for my life', 'my mission', 'why am i here', 'why im here', 'what am i here for', 'what i was made for', 'a calling', 'my calling', 'gods calling', 'god called me'],
+    words: ['for a reason', 'his plan for me', 'plan for my life', 'why god has me',
+      'purpose', 'mission', 'meant to do', 'meant to be', 'born to do', 'legacy'],
+    near: [
+      [['god', 'he', 'lord'], ['want', 'plan', 'call'], ['me', 'my'], 6],
+      [['put', 'made', 'place'], ['here', 'earth'], ['i', 'me'], 6],
+      [['god', 'lord'], ['here', 'place', 'put'], ['reason', 'season', 'purpose'], 9],
+    ],
+    verses: ['Ephesians 2:10', 'Proverbs 19:21', 'Philippians 1:6', 'Jeremiah 29:11', 'Romans 8:28'],
+  },
+  {
     key: 'patience',
     label: 'patience',
     note: 'God is patient with you, and he grows patience in you. Waiting with him is never wasted.',
     strong: ['patience', 'impatient', 'impatience', 'forbearance'],
-    words: ['patient', 'wait', 'waiting', 'waited', 'delay', 'delayed', 'delays', 'slow', 'slower', 'rushed',
+    words: ['took a breath', 'deep breath', 'stayed calm', 'keep my cool', 'kept my cool', 'count to ten',
+      'patient', 'wait', 'waiting', 'waited', 'delay', 'delayed', 'delays', 'slow', 'slower', 'rushed',
       'rushing', 'taking forever', 'taking so long', 'still waiting', 'bear with', 'lose patience', 'lost patience',
       'losing patience', 'wait on', 'his timing', 'gods timing', 'in time', 'not yet', 'so long', 'stuck in traffic',
       'running late'],
     weak: ['hurry', 'later'],
+    near: [
+      [['traffic', 'line', 'delay'], ['lose', 'long', 'terrible', 'stuck', 'late', 'crazy'], 9],
+    ],
     verses: ['Ephesians 4:2', 'Psalm 27:14', 'Galatians 5:22–23', 'Romans 12:12', 'James 5:7'],
   },
   {
@@ -623,6 +789,10 @@ export const THEMES = [
       'hostile', 'lost my temper', 'lose my temper', 'losing my temper', 'blew up', 'blow up', 'short with',
       'fed up', 'so mad', 'got heated', 'raised my voice', 'slammed', 'hot headed', 'boiling'],
     weak: ['upset', 'annoyed', 'frustrated'],
+    near: [
+      [['lose', 'lost', 'losing'], ['it', 'cool', 'mind'], ['about', 'completely', 'almost', 'nearly', 'traffic'], 5],
+      [['raise', 'loud'], ['voice'], 3],
+    ],
     verses: ['James 1:19–20', 'Ephesians 4:26–27', 'Proverbs 15:1', 'Proverbs 29:11', 'Proverbs 16:32'],
   },
   {
@@ -635,14 +805,28 @@ export const THEMES = [
       'cut him off', 'cut her off', 'cut them off', 'understand them', 'understood them', 'asked questions',
       'their story', 'his story', 'her story'],
     weak: ['hear', 'heard', 'understand'],
+    near: [
+      [['let', 'need', 'sat', 'give'], ['hear', 'listen', 'talk', 'vent', 'out'], ['him', 'her', 'them', 'me'], 7],
+    ],
     verses: ['James 1:19', 'Proverbs 18:13', 'Proverbs 20:5', 'Proverbs 18:2', 'Romans 12:15'],
+  },
+  {
+    key: 'present',
+    label: 'being present',
+    note: 'God is never distracted from you. Being fully there for someone gives them a taste of that.',
+    strong: ['being present', 'be present', 'fully present', 'stayed present', 'not present'],
+    near: [
+      [['phone', 'distracted', 'screen', 'laptop'], ['away', 'down', 'family', 'dinner', 'kids', 'wife', 'work', 'off', 'there'], 8],
+    ],
+    verses: ['James 1:19', 'Ecclesiastes 3:1', 'Romans 12:10', 'Psalm 90:12'],
   },
   {
     key: 'speech',
     label: 'your words',
     note: 'Words can build up or tear down. God can guard your mouth and season what you say with grace.',
     strong: ['gossip', 'gossiped', 'gossiping', 'tongue', 'sarcastic', 'sarcasm'],
-    words: ['words', 'insult', 'insulted', 'harsh', 'harshly', 'swear', 'swearing', 'cursed', 'cursing', 'nagging',
+    words: ['bite my tongue', 'bit my tongue', 'hold my tongue', 'held my tongue', 'think before i speak',
+      'words', 'insult', 'insulted', 'harsh', 'harshly', 'swear', 'swearing', 'cursed', 'cursing', 'nagging',
       'mouth', 'complaining', 'what i said', 'things i said', 'said something', 'shouldnt have said',
       'should not have said', 'my words', 'my tone', 'the way i talked', 'the way i spoke', 'spoke harshly',
       'watch my mouth', 'careless words', 'cutting remark', 'talked behind', 'talking behind', 'put down',
@@ -659,6 +843,10 @@ export const THEMES = [
     words: ['thank', 'thanks', 'thanked', 'thanking', 'appreciate', 'appreciated', 'appreciative', 'blessed',
       'blessings', 'thank you', 'praise god', 'praise the lord', 'what a gift', 'such a gift'],
     weak: ['blessing', 'thanksgiving'],
+    near: [
+      [['today', 'this', 'what', 'such', 'life'], ['gift'], 4],
+      [['thank', 'grateful', 'blessed', 'lucky', 'praise'], ['for', 'god', 'lord', 'man', 'life'], 4],
+    ],
     verses: ['Psalm 107:1', '1 Thessalonians 5:18', 'Psalm 103:2', 'James 1:17', 'Colossians 3:17'],
   },
   {
@@ -666,11 +854,15 @@ export const THEMES = [
     label: 'joy and celebration',
     note: 'Joy is a gift to receive, not just a feeling to chase. Celebrate it with the One who gave it.',
     strong: ['joy', 'joyful', 'celebrate', 'celebrated', 'celebrating', 'celebration', 'rejoice', 'rejoiced'],
-    words: ['happy', 'happiness', 'party', 'laugh', 'laughed', 'laughing', 'laughter', 'delight', 'delighted',
+    words: ['good times', 'so good to', 'made my day', 'love this season',
+      'happy', 'happiness', 'party', 'laugh', 'laughed', 'laughing', 'laughter', 'delight', 'delighted',
       'glad', 'excited', 'exciting', 'thrilled', 'wonderful', 'birthday', 'smile', 'smiled', 'smiling',
       'good news', 'great news', 'so happy', 'had fun', 'such fun', 'big day', 'best day', 'great day',
       'went well', 'so much fun', 'what a day'],
     weak: ['fun', 'amazing', 'awesome'],
+    near: [
+      [['great', 'good', 'fun', 'best'], ['night', 'day', 'time', 'evening', 'weekend'], 2],
+    ],
     verses: ['Psalm 118:24', 'Philippians 4:4', 'Nehemiah 8:10', 'Psalm 16:11', 'Zephaniah 3:17'],
   },
   {
@@ -683,6 +875,9 @@ export const THEMES = [
       'time off', 'slow down', 'take a break', 'took a break', 'need rest', 'needed rest', 'get some rest',
       'go to bed', 'went to bed', 'early night', 'quiet day', 'lazy day', 'rest day'],
     weak: ['rest', 'holiday', 'bed', 'nights'],
+    near: [
+      [['cant', 'couldnt', 'wont'], ['sleep', 'rest'], 4],
+    ],
     verses: ['Psalm 4:8', 'Psalm 127:2', 'Matthew 11:28', 'Psalm 23:1–3', 'Mark 6:31'],
   },
   {
@@ -691,12 +886,18 @@ export const THEMES = [
     note: 'Your body is a gift to care for. God gives strength for the daily disciplines, one step at a time.',
     strong: ['health', 'healthy', 'exercise', 'exercised', 'exercising', 'workout', 'workouts', 'fitness',
       'discipline', 'disciplined', 'self control', 'self-control'],
-    words: ['gym', 'diet', 'dieting', 'weight', 'running', 'jog', 'jogging', 'doctor', 'diagnosis', 'illness',
+    words: ['pounds', 'feeling strong', 'lost a pound',
+      'in shape', 'eat right', 'eating right', 'eat clean', 'protein', 'calories', 'lifting', 'stairs', 'sore',
+      'gym', 'diet', 'dieting', 'weight', 'went running', 'jog', 'jogging', 'doctor', 'diagnosis', 'illness',
       'sick', 'injury', 'injured', 'surgery', 'recovery', 'recovering', 'physical therapy', 'blood pressure',
       'body', 'fasting', 'alcohol', 'sugar', 'habit', 'habits', 'work out', 'worked out', 'working out',
       'lose weight', 'lost weight', 'losing weight', 'eat better', 'eating better', 'cut back', 'my health',
       'check up', 'checkup', 'blood test', 'cholesterol', 'push ups', 'pushups', 'run this morning', 'went for a run'],
     weak: ['tired', 'eating', 'drinking', 'pain'],
+    near: [
+      [['up', 'early', 'morning', 'before'], ['train', 'trained', 'run', 'ran', 'lift', 'lifted', 'ride', 'rode', 'workout', 'miles'], 8],
+      [['ran', 'run', 'rode', 'ride', 'walk', 'swam'], ['miles', 'mile'], 4],
+    ],
     verses: ['1 Corinthians 6:19–20', '1 Timothy 4:8', 'Hebrews 12:11', '3 John 1:2', 'Proverbs 25:28'],
   },
   {
@@ -705,10 +906,18 @@ export const THEMES = [
     note: 'God is faithful in temptation. There is always a way out, and grace for the one who takes it.',
     strong: ['temptation', 'temptations', 'tempted', 'tempting', 'lust', 'porn', 'pornography', 'addiction',
       'addicted', 'relapse', 'relapsed'],
-    words: ['craving', 'cravings', 'urge', 'urges', 'sin', 'sinned', 'sinning', 'drunk', 'gamble', 'gambling',
+    words: ['should not have looked', 'shouldnt have looked', 'saw things i', 'scrolled too', 'looked at things i',
+      'craving', 'cravings', 'urge', 'urges', 'sin', 'sinned', 'sinning', 'drunk', 'gamble', 'gambling',
       'flirt', 'flirting', 'compromise', 'compromised', 'gave in', 'give in', 'giving in', 'fell into',
       'struggle with', 'struggled with', 'struggling with', 'old habits', 'resist', 'resisted', 'stay pure',
       'sober', 'sobriety', 'slipped up', 'slip up', 'accountability'],
+    near: [
+      [['want', 'wanted', 'almost'], ['eat', 'drink', 'look', 'click', 'buy', 'quit'], ['but', 'held', 'didnt', 'junk'], 9],
+      [['held', 'walk', 'walked', 'turn', 'turned'], ['off', 'away'], ['but', 'it', 'i'], 4],
+      [['old'], ['habit', 'habits', 'ways'], 3],
+      [['said', 'say', 'turned'], ['no', 'down'], ['drink', 'beer', 'dessert', 'it', 'second'], 7],
+      [['stop', 'quit', 'avoid', 'fight', 'fought'], ['looking', 'drinking', 'scrolling', 'urge', 'thoughts'], 5],
+    ],
     verses: ['1 Corinthians 10:13', 'James 4:7', 'Hebrews 4:15', 'Matthew 26:41', 'Psalm 119:11'],
   },
   {
@@ -726,10 +935,14 @@ export const THEMES = [
     label: 'worry',
     note: 'You can hand your worries to the One who cares for you. He’s already in tomorrow.',
     strong: ['worry', 'worried', 'worrying', 'worries', 'anxious', 'anxiety'],
-    words: ['uneasy', 'overthinking', 'overthink', 'fret', 'fretting', 'concerned', 'cant stop thinking',
+    words: ['keep thinking about', 'cant shake', 'if i can do it', 'can i do this', 'what if i fail', 'second guessing',
+      'uneasy', 'overthinking', 'overthink', 'fret', 'fretting', 'concerned', 'cant stop thinking',
       'keeps me up', 'on my mind', 'what will happen', 'what if', 'stressing', 'stressed out', 'on edge',
       'knot in my stomach'],
     weak: ['concern', 'nervous'],
+    near: [
+      [['mind', 'thoughts', 'head'], ['stop', 'running', 'racing', 'spinning', 'lot', 'quiet'], 5],
+    ],
     verses: ['Philippians 4:6–7', 'Matthew 6:34', '1 Peter 5:7', 'Matthew 6:27', 'Psalm 94:19'],
   },
   {
@@ -753,8 +966,11 @@ export const THEMES = [
       'taken for granted', 'no one notices', 'nobody notices', 'no one noticed', 'nobody noticed', 'no one sees',
       'nobody sees', 'went unnoticed'],
     words: ['ignored', 'forgotten', 'insignificant', 'unimportant', 'unrecognized', 'behind the scenes',
-      'doesnt matter', 'dont matter', 'passed over', 'no credit', 'didnt notice', 'no thanks', 'not seen',
+      'doesnt matter', 'dont matter', 'passed over', 'no credit', 'didnt notice', 'no thanks',
       'not heard', 'nobody asked', 'no one asked', 'thankless', 'does anyone care'],
+    near: [
+      [['no', 'nobody', 'doesnt', 'dont', 'didnt'], ['notice', 'sees', 'care', 'appreciate'], ['me'], 5],
+    ],
     verses: ['Genesis 16:13', 'Psalm 139:1–2', 'Matthew 10:29–31', 'Isaiah 49:16', 'Hebrews 6:10'],
   },
   {
@@ -765,9 +981,13 @@ export const THEMES = [
     strong: ['weak', 'weakness', 'weaknesses', 'inadequate', 'helpless', 'powerless', 'not enough',
       'not good enough', 'cant do this', 'cannot do this', 'out of my depth', 'in over my head'],
     words: ['insufficient', 'incapable', 'frail', 'fragile', 'limits', 'limitations', 'no strength',
-      'running out of', 'at my limit', 'not strong enough', 'not up to', 'falling short', 'struggling',
+      'running out of steam', 'running out of strength', 'at my limit', 'not strong enough', 'not up to', 'falling short', 'struggling',
       'barely', 'out of energy', 'spent'],
     weak: ['struggle', 'struggled'],
+    near: [
+      [['nothing', 'empty'], ['left', 'tank', 'give'], 4],
+      [['not', 'am', 'if'], ['good', 'enough', 'doing'], ['job', 'enough', 'dad', 'husband', 'leader', 'them'], 7],
+    ],
     verses: ['2 Corinthians 12:9', 'Isaiah 40:29', 'Psalm 73:26', 'Philippians 4:13', 'Romans 8:26'],
   },
   {
@@ -802,7 +1022,8 @@ export const THEMES = [
     strong: ['intercede', 'interceded', 'intercession', 'prayer request', 'prayer requests', 'answered prayer',
       'answer to prayer', 'unanswered prayer', 'prayer life', 'prayed for', 'pray for', 'praying for',
       'prayed with', 'pray with', 'praying with'],
-    words: ['prayer', 'prayers', 'petition', 'quiet time', 'time with god', 'on my knees', 'asked god', 'ask god',
+    words: ['asked me to pray', 'asked me for prayer', 'for prayer',
+      'prayer', 'prayers', 'petition', 'quiet time', 'time with god', 'on my knees', 'asked god', 'ask god',
       'asking god', 'cried out', 'talked to god', 'talk to god', 'heard from god', 'god answered', 'lifted up',
       'lift them up', 'praying about', 'prayed about', 'pray about', 'in prayer'],
     weak: ['pray', 'prayed', 'praying', 'amen'],
@@ -819,6 +1040,12 @@ export const THEMES = [
       'leave it with god', 'lean on', 'leaning on', 'have faith', 'believe god', 'take god at his word',
       'his plan', 'gods plan'],
     weak: ['control', 'believe'],
+    near: [
+      [['cant', 'cannot', 'not'], ['control'], 4],
+      [['give', 'gave', 'hand', 'leave', 'release'], ['to', 'with'], ['god', 'lord', 'jesus'], 6],
+      [['even', 'though', 'dont'], ['see', 'understand', 'know'], ['god', 'plan', 'why'], 9],
+      [['god', 'he', 'lord'], ['has', 'got', 'holds'], ['this', 'it', 'us', 'me'], 4],
+    ],
     verses: ['Proverbs 3:5–6', 'Psalm 56:3', 'Jeremiah 17:7', 'Psalm 9:10', 'Isaiah 26:3'],
   },
   {
@@ -833,6 +1060,9 @@ export const THEMES = [
       'creek', 'meadow', 'deer', 'kayak', 'kayaking', 'went for a walk', 'took a walk', 'a long walk',
       'the view', 'the stars', 'by the water', 'mountaintop', 'valley', 'fields', 'clouds', 'thunderstorm'],
     weak: ['outside', 'walk', 'park', 'storm', 'weather', 'rain', 'bike'],
+    near: [
+      [['watch', 'saw', 'see', 'sat'], ['sun', 'sunrise', 'sunset', 'water', 'stars', 'sky', 'leaves', 'mountains'], 6],
+    ],
     verses: ['Psalm 19:1', 'Psalm 104:24', 'Psalm 8:3–4', 'Psalm 121:1–2', 'Genesis 1:31'],
   },
 
@@ -888,10 +1118,15 @@ export const THEMES = [
     note: 'God gives wisdom generously. You don’t have to see the whole road to take the next faithful step.',
     strong: ['decision', 'decisions', 'decide', 'decided', 'deciding', 'wisdom', 'discernment', 'dilemma',
       'crossroads'],
-    words: ['choose', 'choice', 'choices', 'strategy', 'direction', 'unsure', 'unclear', 'advice', 'options',
+    words: ['should i', 'stay or go', 'take the offer', 'which job',
+      'choose', 'choice', 'choices', 'strategy', 'direction', 'unsure', 'unclear', 'advice', 'options',
       'prioriti*', 'judgment', 'judgement', 'discern', 'wise', 'figure out', 'not sure', 'trade off', 'tradeoff',
       'which way', 'what to do', 'next step', 'weighing', 'proposal', 'roadmap', 'torn between', 'pros and cons'],
     weak: ['plan', 'plans', 'option'],
+    near: [
+      [['dont', 'not', 'cant'], ['know', 'sure', 'decide'], ['which', 'next'], 8],
+      [['choices', 'choice', 'options', 'direction'], ['two', 'good', 'need', 'which', 'between', 'know'], 7],
+    ],
     verses: ['James 1:5', 'Proverbs 3:5–6', 'Proverbs 16:3', 'Proverbs 16:9', 'Psalm 32:8'],
   },
   {
@@ -926,6 +1161,10 @@ export const THEMES = [
     words: ['tired', 'drained', 'depleted', 'overtime', 'late night', 'long day', 'long week', 'too much',
       'stretched thin', 'stretched', 'no energy', 'run down'],
     weak: ['worn'],
+    near: [
+      [['worn', 'wiped'], ['out', 'down'], 2],
+      [['need', 'needed'], ['break', 'rest', 'breather'], 4],
+    ],
     verses: ['Matthew 11:28', 'Psalm 127:2', 'Isaiah 40:31', 'Galatians 6:9', 'Exodus 33:14'],
   },
   {
@@ -944,7 +1183,8 @@ export const THEMES = [
     note: 'God works through people who serve. Leading well looks like making space for others.',
     strong: ['leadership', 'servant leader', 'my team', 'our team', 'direct report', 'direct reports',
       'one on one', 'one-on-one'],
-    words: ['team', 'lead', 'leading', 'leader', 'leaders', 'manage', 'manager', 'managing', 'management', 'coach',
+    words: ['builds people up', 'servant leadership', 'lead well', 'lead them', 'lead by example', 'led by example', 'leading people', 'the crew', 'our crew', 'my crew',
+      'team', 'lead', 'leading', 'leader', 'leaders', 'manage', 'manager', 'managing', 'management', 'coach',
       'coaching', 'staff', 'colleague', 'colleagues', 'customer', 'customers', 'client', 'clients', 'serve',
       'served', 'serving', 'servant', 'delegate', 'employee', 'employees', 'onboard*', 'serve them',
       'serving others', 'team meeting', 'my people', 'the team'],
@@ -1013,7 +1253,7 @@ const IRREGULAR = {
   paid: 'pay', bought: 'buy', gave: 'give', given: 'give', spoke: 'speak', spoken: 'speak', said: 'say',
   told: 'tell', felt: 'feel', lost: 'lose', kept: 'keep', thought: 'think', brought: 'bring', taught: 'teach',
   fought: 'fight', slept: 'sleep', wept: 'weep', ate: 'eat', eaten: 'eat', went: 'go', gone: 'go',
-  children: 'child', men: 'man', women: 'woman', wives: 'wife', lives: 'life', knew: 'know', known: 'know',
+  children: 'child', men: 'men', guys: 'guys', women: 'woman', wives: 'wife', lives: 'life', knew: 'know', known: 'know',
   saw: 'see', seen: 'see', met: 'meet', forgave: 'forgive', forgiven: 'forgive', began: 'begin', begun: 'begin',
   sat: 'sit', chose: 'choose', chosen: 'choose', led: 'lead', fell: 'fall', heard: 'hear', held: 'hold',
   sent: 'send', spent: 'spend', sought: 'seek', won: 'win', wrote: 'write', written: 'write', broke: 'break',
@@ -1070,7 +1310,10 @@ const GENERIC = new Set(['god', 'gods', 'lord', 'jesus', 'christ', 'good', 'day'
 
 /** Keywords that mean someone may be in danger: the app then gently points to help. */
 const DANGER = ['suicide', 'suicidal', 'kill myself', 'end my life', 'end it all', 'want to die', 'wish i was dead',
-  'wish i were dead', 'hurt myself', 'self harm', 'no reason to live', 'better off without me', 'no point in living'];
+  'wish i were dead', 'hurt myself', 'self harm', 'no reason to live', 'better off without me', 'no point in living',
+  'dont want to live', 'do not want to live', 'dont want to be here anymore', 'do not want to be here anymore',
+  'dont want to be alive', 'do not want to be alive', 'want to disappear', 'wish i could disappear', 'wish i was never born',
+  'want it to be over', 'want it all to be over', 'tired of living', 'taking my life', 'take my life'];
 
 /** Turn a theme's keyword lists into matchers, once. */
 function compile(theme) {
@@ -1094,6 +1337,11 @@ function compile(theme) {
   add(theme.strong, 2);
   add(theme.words, 1);
   add(theme.weak, 0.5);
+  for (const rule of theme.near || []) {
+    const within = rule[rule.length - 1];
+    const groups = rule.slice(0, -1).map((g) => new Set(g.map(stem)));
+    out.push({ kw: 'near', near: groups, within, n: groups.length, weight: theme.nearWeight || 2.5 });
+  }
   Object.defineProperty(theme, 'compiled', { value: out, enumerable: false });
   return out;
 }
@@ -1104,13 +1352,43 @@ function prepare(text) {
   const stems = tokens.map(stem);
   const index = new Map();
   stems.forEach((s, i) => { if (!index.has(s)) index.set(s, []); index.get(s).push(i); });
-  return { tokens, stems, index };
+  // Which sentence each word is in, so one idea isn't pieced together from two.
+  const sentence = String(text || '').split(/[.!?;\n]+/).flatMap((part, n) => tokenize(part).map(() => n));
+  // The words as written (with apostrophes), for quoting back.
+  const raw = String(text || '').match(/[a-z0-9]+(?:[’'‘`][a-z0-9]+)*/gi) || [];
+  return { tokens, stems, index, sentence, written: raw.length === tokens.length ? raw : tokens };
+}
+
+/**
+ * Find one word from every group within `within` words of each other, in any
+ * order, inside one sentence. Returns the closest { start, end }, or null.
+ */
+function findNear({ near, within }, { stems, sentence }) {
+  let best = null;
+  for (let i = 0; i < stems.length; i += 1) {
+    if (!near.some((g) => g.has(stems[i]))) continue;
+    // Give each group its own word, earliest first, starting with this one.
+    const open = near.slice();
+    let last = -1;
+    for (let j = i; j < Math.min(stems.length, i + within) && open.length; j += 1) {
+      if (sentence[j] !== sentence[i]) break;
+      const g = open.findIndex((set) => set.has(stems[j]));
+      if (g >= 0) { open.splice(g, 1); last = j; }
+    }
+    if (!open.length && (!best || last - i < best.end - best.start - 1)) best = { start: i, end: last + 1 };
+  }
+  return best;
 }
 
 /** Score one theme: phrases and strong words first; a word inside a phrase already counted isn't counted again. */
 function scoreTheme(theme, prep) {
   const hits = [];
   for (const m of compile(theme)) {
+    if (m.near) {
+      const at = findNear(m, prep);
+      if (at) hits.push({ m, ...at });
+      continue;
+    }
     if (m.prefix) {
       const i = prep.tokens.findIndex((t) => t.startsWith(m.prefix));
       if (i >= 0) hits.push({ m, start: i, end: i + 1 });
@@ -1132,7 +1410,8 @@ function scoreTheme(theme, prep) {
   }
   const score = kept.reduce((sum, h) => sum + h.m.weight, 0);
   kept.sort((a, b) => b.m.weight - a.m.weight || b.m.n - a.m.n);
-  const matched = [...new Set(kept.map((h) => prep.tokens.slice(h.start, h.end).join(' ')))];
+  // Only quote short stretches back; a loose idea across a long one reads oddly.
+  const matched = [...new Set(kept.filter((h) => !h.m.near || h.end - h.start <= 4).map((h) => prep.written.slice(h.start, h.end).join(' ')))];
   return { theme, score, matched, keys: kept.map((h) => h.m.kw) };
 }
 
@@ -1146,6 +1425,12 @@ function rank(text) {
 const MIN_SCORE = 1;      // a theme counts as present from here
 const CLEAR_SCORE = 1.5;  // a second idea must be at least this clear
 const COMFORT_SCORE = 2;  // grief or crisis this clear decides the tone
+
+/** Family themes, and the job-minded ones that mean something else beside them ("my kids give me purpose"). */
+const FAMILY = new Set(['marriage', 'fatherhood', 'faithhome', 'brothers', 'parents']);
+const JOB_MINDED = new Set(['purpose', 'serving', 'calling']);
+const JOB_WORDS = new Set(['job', 'boss', 'office', 'project', 'meeting', 'team', 'client', 'customer', 'company',
+  'manager', 'plant', 'factory', 'coworker', 'career', 'employee', 'shift', 'deadline'].map(stem));
 
 /**
  * Work out what a piece of writing is about.
@@ -1175,14 +1460,28 @@ function firstVerse(theme, avoid) {
  * @param {{ context?: 'work'|'journal', avoid?: string[] }} options
  *   context: 'work' always gives a verse (the Work screen); 'journal' gives
  *   one when something matches or the entry is more than a few words.
- *   avoid: verses shown on the previous entry, not repeated where possible.
+ *   avoid: verses shown on recent entries, not repeated where possible.
+ *   seed: anything that differs between entries, so general verses vary.
+ *   hints: theme keys to lean on when the words alone don't decide it.
  * @returns {{ primary, second, options: string[], comfort: boolean, danger: boolean, fallback: boolean }}
  *   primary/second: { ref, theme, label, matched } (second may be null; primary is null for very short entries)
  *   options: every fitting verse, in order, for "Another verse"
  */
-export function suggest(text, { context = 'journal', avoid = [] } = {}) {
+export function suggest(text, { context = 'journal', avoid = [], seed = '', hints = [] } = {}) {
   const avoidSet = new Set(avoid.filter(Boolean));
-  const ranked = rank(text);
+  const everything = rank(text);
+  // Beside family, with no mention of a job, "purpose" and "leading" aren't about work.
+  const homely = context === 'journal' && everything.some((r) => FAMILY.has(r.theme.key) && r.score >= MIN_SCORE)
+    && !tokenize(text).some((t) => JOB_WORDS.has(stem(t)));
+  const fitting = (list) => {
+    if (!homely) return list;
+    const kept = list.filter((r) => !JOB_MINDED.has(r.theme.key));
+    // Purpose found in your family is about your family first.
+    const i = kept.findIndex((r) => FAMILY.has(r.theme.key) && r.score >= 2);
+    if (kept[0]?.theme.key === 'lifepurpose' && i > 0) kept.unshift(...kept.splice(i, 1));
+    return kept;
+  };
+  const ranked = fitting(everything);
   const words = tokenize(text).length;
   const comfortRanked = ranked.filter((r) => r.theme.comfort);
   const comfort = comfortRanked.some((r) => r.score >= COMFORT_SCORE)
@@ -1191,10 +1490,16 @@ export function suggest(text, { context = 'journal', avoid = [] } = {}) {
   const pool = comfort ? ranked.filter((r) => r.theme.comfort || r.theme.gentle) : ranked;
   const fallbackTheme = comfort ? BY_KEY.get('crisis') : context === 'work' ? WORK_FALLBACK : DAY_FALLBACK;
 
-  const make = (r, ref) => ({ ref, theme: r.theme.key, label: r.theme.label, note: r.theme.note, matched: r.matched });
+  const make = (r, ref) => ({ ref, theme: r.theme.key, label: r.theme.label, note: r.theme.note, matched: r.matched,
+    hinted: Boolean(r.hinted) });
   let primary = null;
   let second = null;
-  const top = pool[0] && pool[0].score >= MIN_SCORE ? pool[0] : null;
+  let top = pool[0] && pool[0].score >= MIN_SCORE ? pool[0] : null;
+  if (!top && !comfort && words > 4) {
+    // Nothing clear: a hint (who it was with, the area it touches) beats a general verse.
+    const theme = hints.map((k) => BY_KEY.get(k)).find((t) => t && !t.comfort);
+    if (theme) top = { theme, score: MIN_SCORE, matched: [], keys: [], hinted: true };
+  }
 
   if (top) {
     primary = make(top, firstVerse(top.theme, avoidSet));
@@ -1204,8 +1509,10 @@ export function suggest(text, { context = 'journal', avoid = [] } = {}) {
     // A second, different idea: a sentence the first theme doesn't touch...
     let next = null;
     if (!comfort) {
-      const tops = ideas(text).map((s) => rank(s).filter(distinct)).filter((rs) => rs.length
-        && rs[0].score >= CLEAR_SCORE && !rs.some((r) => r.theme === top.theme));
+      const tops = ideas(text).map((s) => fitting(rank(s)))
+        .filter((rs) => !rs.some((r) => r.theme === top.theme && r.score >= MIN_SCORE))
+        .map((rs) => rs.filter(distinct))
+        .filter((rs) => rs.length && rs[0].score >= CLEAR_SCORE);
       tops.sort((a, b) => b[0].score - a[0].score);
       if (tops.length) next = pool.find((r) => r.theme === tops[0][0].theme) || tops[0][0];
     }
@@ -1219,7 +1526,10 @@ export function suggest(text, { context = 'journal', avoid = [] } = {}) {
       if (ref) second = make(next, ref);
     }
   } else if (context === 'work' || words > 4 || comfort) {
-    primary = { ref: firstVerse(fallbackTheme, avoidSet), theme: fallbackTheme.key, label: fallbackTheme.label,
+    const own = fallbackTheme.verses;
+    const from = comfort ? 0 : hash(seed || text) % own.length; // vary the general verse from entry to entry
+    const turned = { verses: [...own.slice(from), ...own.slice(0, from)] };
+    primary = { ref: firstVerse(turned, avoidSet), theme: fallbackTheme.key, label: fallbackTheme.label,
       note: fallbackTheme.note, matched: [] };
   }
 
@@ -1227,6 +1537,7 @@ export function suggest(text, { context = 'journal', avoid = [] } = {}) {
   const push = (ref) => { if (ref && !options.includes(ref) && ref !== second?.ref) options.push(ref); };
   if (primary) {
     push(primary.ref);
+    if (top) top.theme.verses.forEach(push);
     for (const r of pool.filter((x) => x.score >= MIN_SCORE)) r.theme.verses.forEach(push);
     if (comfort) ['grief', 'crisis'].forEach((k) => BY_KEY.get(k).verses.forEach(push));
     else fallbackTheme.verses.forEach(push);

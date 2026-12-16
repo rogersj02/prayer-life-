@@ -364,6 +364,16 @@ export function collectEntries(days, prayers, start, end) {
   return out.sort((a, b) => String(a.at).localeCompare(String(b.at)));
 }
 
+/** The keys of the areas a piece of writing touches most (a fallback clue for choosing its verse). */
+export function topicKeys(text, max = 2) {
+  return THREADS
+    .map((t) => ({ key: t.key, n: findWords(t.words, text).length }))
+    .filter((t) => t.n)
+    .sort((a, b) => b.n - a.n)
+    .slice(0, max)
+    .map((t) => t.key);
+}
+
 /** The one or two themes a single piece of writing touches, as labels (most words matched first). */
 export function topicsOf(text, max = 2) {
   return THREADS

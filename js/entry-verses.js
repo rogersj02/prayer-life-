@@ -4,8 +4,8 @@
  * the matcher in verses.js. Nothing is saved: the verse is worked out again
  * from the entry each time it's shown, so entries are stored exactly as before.
  *
- * Entries are read oldest first so that one entry's verse isn't repeated on
- * the next where there's another that fits. "Another verse" steps through the
+ * Entries are read oldest first so that a verse isn't repeated on the next
+ * few entries where there's another that fits. "Another verse" steps through the
  * other fitting verses for the rest of this visit.
  *
  * Today moments get the same block. Their headline, "Tell more" and the
@@ -17,6 +17,7 @@ import { listDays } from './store.js';
 import { suggest, verseText } from './verses.js';
 import { esc } from './dom.js';
 import { momentKinds } from './content.js';
+import { topicKeys } from './threads.js';
 
 /**
  * Words each choice adds to what the matcher reads (never shown or saved).
@@ -44,16 +45,43 @@ function momentText(m) {
   return [m.text, m.note, ...chosen].filter((x) => x && String(x).trim()).join('. ');
 }
 
+/**
+ * When the words alone don't decide it: the area an entry touches, as a verse theme.
+ * Areas spotted by everyday words (home, work, time...) are left out on purpose.
+ */
+const AREA_THEMES = {
+  stewardship: 'generosity', trust: 'trust', obey: 'trust', words: 'speech',
+  friendship: 'fellowship',
+  finances: 'generosity', leadership: 'serving', people: 'mentoring', encouragement: 'encourage',
+  hospitality: 'hospitality', prayer: 'prayer', fruitful: 'perseverance', blessing: 'faithhome',
+  gratitude: 'gratitude', forgiveness: 'forgiveness', joy: 'joy', hope: 'hopeothers', rest: 'rest',
+};
+/** ...or who a moment was with. */
+const WHO_THEMES = { Wife: 'marriage', Boys: 'fatherhood', Team: 'serving' };
+
+const areaHints = (text) => topicKeys(text).map((k) => AREA_THEMES[k]).filter(Boolean);
+
 const SOURCES = {
-  entries: { items: (day) => day.entries.filter((e) => e.text.trim()), text: (e) => `${e.title || ''}. ${e.text}` },
-  moments: { items: (day) => day.moments, text: momentText },
+  entries: {
+    items: (day) => day.entries.filter((e) => e.text.trim()),
+    text: (e) => `${e.title || ''}. ${e.text}`,
+    hints: (e, text) => areaHints(text),
+  },
+  moments: {
+    items: (day) => day.moments,
+    text: momentText,
+    hints: (m, text) => [WHO_THEMES[m.who], ...areaHints(text)].filter(Boolean),
+  },
 };
 
 const cache = new Map();   // "id|changed|avoid" -> suggestion
 const offsets = new Map(); // entry id -> how many times "Another verse" was tapped
 const orders = { entries: { key: '', avoid: new Map() }, moments: { key: '', avoid: new Map() } };
 
-/** Each item's previous neighbour's verses, so they can be avoided. */
+/** How many entries back a verse is kept from coming up again. */
+const RECENT = 6;
+
+/** The verses on the few items before each one, so they can be avoided. */
 function avoidFor(id, type) {
   const all = [];
   for (const day of listDays()) all.push(...SOURCES[type].items(day));
@@ -61,11 +89,13 @@ function avoidFor(id, type) {
   const key = all.map((e) => `${e.id}:${e.changed || ''}`).join('|');
   if (key !== orders[type].key) {
     const avoid = new Map();
-    let prev = [];
+    const recent = [];
     for (const e of all) {
-      avoid.set(e.id, prev);
-      const s = suggestionFor(e, prev, type);
-      prev = [s.primary?.ref, s.second?.ref].filter(Boolean);
+      const before = recent.flat();
+      avoid.set(e.id, before);
+      const s = suggestionFor(e, before, type);
+      recent.push([s.primary?.ref, s.second?.ref].filter(Boolean));
+      if (recent.length > RECENT) recent.shift();
     }
     orders[type] = { key, avoid };
   }
@@ -77,7 +107,9 @@ function suggestionFor(entry, avoid, type = 'entries') {
   const k = `${type}|${entry.id}|${entry.changed || text.length}|${avoid.join(',')}`;
   if (!cache.has(k)) {
     if (cache.size > 2000) cache.clear();
-    cache.set(k, suggest(text, { context: 'journal', avoid }));
+    cache.set(k, suggest(text, {
+      context: 'journal', avoid, seed: entry.id, hints: SOURCES[type].hints(entry, text),
+    }));
   }
   return cache.get(k);
 }
@@ -122,6 +154,7 @@ export function entryVerseBlock(entry, type = 'entries') {
   let why;
   if (v.comfort) why = p.note; // in grief, don't quote the hard words back
   else if (v.fallback) why = 'A gentle word for today.';
+  else if (p.hinted) why = `A verse about ${p.label}. ${p.note}`;
   else if (p.cycled) why = `Another verse for what you ${type === 'moments' ? 'noted' : 'wrote'}.`;
   else why = `This sounds like ${p.label}${p.matched.length ? ` (you wrote ${quoteWords(p.matched)})` : ''}. ${p.note}`;
   const s = v.second;
