@@ -71,6 +71,20 @@ export const MOMENT_KINDS = {
   // Not how I showed up, but grace given to me: its own chip under the form.
   prayedfor: { label: '🙏 They prayed for me', short: '🙏 Prayed for me', tone: 'grace' },
 };
+/**
+ * Your own "How did I show up?" choices, added in the app (store.js keeps
+ * them in sync). Each is added to MOMENT_KINDS so every count and label
+ * treats it like a built-in one. A removed one stays known, so past moments
+ * keep it, but its chip is hidden.
+ */
+export const CUSTOM_KIND_PREFIX = 'c-';
+export function registerKinds(list = []) {
+  for (const k of list) {
+    if (!k?.id?.startsWith(CUSTOM_KIND_PREFIX) || !k.label) continue;
+    MOMENT_KINDS[k.id] = { label: k.label, short: k.label, tone: k.tone === 'closed' ? 'closed' : 'open', custom: true, hidden: Boolean(k.hidden) };
+  }
+}
+
 /** Used when no option is chosen, or for a kind this version doesn't know. */
 export const DEFAULT_KIND = 'noted';
 /** "Just noting it": neutral, so it stands alone. */

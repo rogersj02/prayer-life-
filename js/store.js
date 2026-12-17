@@ -27,6 +27,7 @@
  *   prayers: [{ id, text, at, answered, answeredAt, answer, changed }],  // prayer requests
  *   prayersRemoved: ["prayer-id", ...],
  *   journey: { start: "2026-12-05", changed },   // the year-long journey (start day)
+ *   customKinds: { list: [{ id: 'c-…', label, tone: open|closed, hidden }], changed },  // your own "How did I show up?" choices
  *   lifeEvents: { list: [{ id, name, start, end, kind: ''|work|personal, season: ''|SEASONS key, note, ongoing }], changed },
  *               // seasons and events on the year timeline; trips are kind work/personal, `ongoing` while away
  *   counsel: { words, fruitWords, link, brought: [ids], changed },  // "For counseling" settings
@@ -41,7 +42,7 @@
  */
 
 import {
-  DEFAULT_PEOPLE, OTHER_PERSON, EVENING_PROMPTS, SEASONS, MOMENT_KINDS, DEFAULT_KIND, cleanKinds, momentKinds, DRIVERS, REPAIR_ACTIONS, REPAIR_STATUS,
+  DEFAULT_PEOPLE, OTHER_PERSON, EVENING_PROMPTS, SEASONS, MOMENT_KINDS, DEFAULT_KIND, cleanKinds, momentKinds, registerKinds, CUSTOM_KIND_PREFIX, DRIVERS, REPAIR_ACTIONS, REPAIR_STATUS,
 } from './content.js';
 import { dayKey, addDays } from './dates.js';
 
@@ -60,6 +61,7 @@ function blankState() {
     prayersRemoved: [],
     journey: { start: null, changed: 0 },
     lifeEvents: { list: [], changed: 0 },
+    customKinds: { list: [], changed: 0 },
     dwell: { list: [], changed: 0 },
     counsel: blankCounsel(),
     people: [],
@@ -234,6 +236,25 @@ function cleanDwell(raw) {
   };
 }
 
+function cleanCustomKinds(raw) {
+  const list = (Array.isArray(raw?.list) ? raw.list : [])
+    .filter((k) => k && typeof k.id === 'string' && k.id.startsWith(CUSTOM_KIND_PREFIX) && typeof k.label === 'string' && k.label.trim())
+    .map((k) => ({ id: k.id.slice(0, 60), label: k.label.trim().slice(0, 40), tone: k.tone === 'closed' ? 'closed' : 'open', hidden: Boolean(k.hidden) }));
+  return { list, changed: Number(raw?.changed) || 0 };
+}
+
+/** Take the newer list of your own choices; known before any moment is read. */
+function takeCustomKinds(raw) {
+  const theirs = cleanCustomKinds(raw);
+  registerKinds(theirs.list); // even an older list: its moments must keep their labels
+  if (theirs.changed <= state.customKinds.changed) return false;
+  // Keep any of mine the other device hasn't heard of yet.
+  const ids = new Set(theirs.list.map((k) => k.id));
+  state.customKinds = { list: [...theirs.list, ...state.customKinds.list.filter((k) => !ids.has(k.id))], changed: theirs.changed };
+  registerKinds(state.customKinds.list);
+  return true;
+}
+
 function cleanJourney(raw) {
   const start = typeof raw?.start === 'string' && DATE_PATTERN.test(raw.start) ? raw.start : null;
   return { start, changed: Number(raw?.changed) || 0 };
@@ -265,6 +286,8 @@ function load() {
     state.prayers = cleanPrayers(saved.prayers);
     state.prayersRemoved = Array.isArray(saved.prayersRemoved) ? saved.prayersRemoved.map(String) : [];
     state.journey = cleanJourney(saved.journey);
+    state.customKinds = cleanCustomKinds(saved.customKinds);
+    registerKinds(state.customKinds.list); // before the days, so their moments keep these choices
     state.lifeEvents = cleanEvents(saved.lifeEvents);
     state.dwell = cleanDwell(saved.dwell);
     state.counsel = cleanCounsel(saved.counsel);
@@ -467,6 +490,34 @@ export function setPrayed(date, prayed) {
   day.prayed = prayed;
   day.prayedAt = prayed ? new Date().toISOString() : null;
   day.changed.prayed = Date.now();
+  save();
+}
+
+/* ---------- your own "How did I show up?" choices ---------- */
+
+/** Add a choice (or bring back a removed one with the same name). Returns its key. */
+export function addCustomKind(label, tone = 'open') {
+  const name = String(label || '').trim().slice(0, 40);
+  if (!name) return null;
+  const same = Object.entries(MOMENT_KINDS).find(([, k]) => k.label.toLowerCase() === name.toLowerCase() && k.tone !== 'grace');
+  if (same && !MOMENT_KINDS[same[0]].hidden) return same[0];
+  const id = same ? same[0] : `${CUSTOM_KIND_PREFIX}${uid()}`;
+  const item = { id, label: same ? MOMENT_KINDS[id].label : name, tone: tone === 'closed' ? 'closed' : 'open', hidden: false };
+  state.customKinds = { list: [...state.customKinds.list.filter((k) => k.id !== id), item], changed: Date.now() };
+  registerKinds(state.customKinds.list);
+  save();
+  return id;
+}
+
+/** Your own choices still shown as chips. */
+export function listCustomKinds() {
+  return state.customKinds.list.filter((k) => !k.hidden);
+}
+
+/** Hide a choice's chip. Past moments keep it, and it still counts in Your year. */
+export function removeCustomKind(id) {
+  state.customKinds = { list: state.customKinds.list.map((k) => (k.id === id ? { ...k, hidden: true } : k)), changed: Date.now() };
+  registerKinds(state.customKinds.list);
   save();
 }
 
@@ -1024,7 +1075,7 @@ export function exportJSON() {
     { app: 'safe-and-seen', exportedAt: new Date().toISOString(), version: 1,
       people: state.people, days: state.days,
       prayers: state.prayers, prayersRemoved: state.prayersRemoved, journey: state.journey,
-      counsel: state.counsel, lifeEvents: state.lifeEvents, dwell: state.dwell },
+      counsel: state.counsel, lifeEvents: state.lifeEvents, dwell: state.dwell, customKinds: state.customKinds },
     null,
     2,
   );
@@ -1042,6 +1093,7 @@ export function importJSON(text) {
   }
   let newDays = 0;
   let newMoments = 0;
+  takeCustomKinds(data.customKinds);
   for (const [date, raw] of Object.entries(data.days)) {
     if (!DATE_PATTERN.test(date)) continue;
     const incoming = cleanDay(date, raw);
@@ -1093,7 +1145,7 @@ export function syncSnapshot() {
   return {
     v: 1, days, people: [...state.people], peopleUpdatedAt: state.peopleUpdatedAt,
     prayers: state.prayers, prayersRemoved: state.prayersRemoved, journey: state.journey,
-    counsel: state.counsel, lifeEvents: state.lifeEvents, dwell: state.dwell,
+    counsel: state.counsel, lifeEvents: state.lifeEvents, dwell: state.dwell, customKinds: state.customKinds,
   };
 }
 
@@ -1103,7 +1155,7 @@ export function syncSnapshot() {
  */
 export function mergeSnapshot(remote) {
   if (!remote || typeof remote.days !== 'object') return false;
-  let changed = false;
+  let changed = takeCustomKinds(remote.customKinds);
 
   for (const [date, raw] of Object.entries(remote.days)) {
     if (!DATE_PATTERN.test(date)) continue;

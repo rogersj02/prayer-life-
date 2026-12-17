@@ -268,6 +268,11 @@ fieldset { border: 0; padding: 0; margin: 0 0 1.1rem; min-width: 0; }
 }
 .chip input:focus-visible + span { outline: 3px solid var(--peach-ink); outline-offset: 2px; }
 .chip-add { cursor: pointer; border-style: dashed; background: transparent; color: var(--ink-soft); }
+.add-kind { flex-basis: 100%; display: grid; gap: 0.6rem; margin-top: 0.4rem; padding: 0.8rem; border: 1px dashed var(--line); border-radius: 14px; }
+.add-kind[hidden], .chip-add[hidden] { display: none; }
+.add-kind label { display: grid; gap: 0.3rem; font-weight: 600; }
+.add-kind .chip { font-weight: 400; }
+.add-kind-tone { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .add-person { margin-top: 0.5rem; display: flex; gap: 0.5rem; align-items: center; }
 .add-person input { flex: 1; }
 

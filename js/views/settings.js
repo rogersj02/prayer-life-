@@ -6,7 +6,7 @@
 
 import {
   exportJSON, importJSON, getSettings, updateSettings,
-  customPeople, removePerson, hasSample, clearSample,
+  customPeople, removePerson, hasSample, clearSample, listCustomKinds, removeCustomKind,
 } from '../store.js';
 import { exportMarkdown } from '../export.js';
 import {
@@ -29,6 +29,7 @@ const embedded = (() => { try { return window.self !== window.top; } catch { ret
 export function renderSettings(root, onDataChange) {
   const settings = getSettings();
   const people = customPeople();
+  const kinds = listCustomKinds();
   const canSync = syncAvailable();
   const syncing = canSync && getSyncStatus().enabled;
 
@@ -112,6 +113,18 @@ export function renderSettings(root, onDataChange) {
       </ul>
     </section>` : ''}
 
+    ${kinds.length ? `
+    <section class="card" aria-labelledby="kinds-h">
+      <h3 id="kinds-h" class="card-label">Your own “How did I show up?” choices</h3>
+      <p class="muted small">Removing one hides its chip. Past moments keep it, and it still counts in Your year.</p>
+      <ul class="name-list">
+        ${kinds.map((k) => `
+          <li><span>${esc(k.label)} <span class="muted small">· ${k.tone === 'closed' ? 'pulled back' : 'made room'}</span></span>
+            <button type="button" class="link-button" data-remove-kind="${esc(k.id)}"
+              aria-label="Remove ${esc(k.label)}">Remove</button></li>`).join('')}
+      </ul>
+    </section>` : ''}
+
     ${embedded ? `
     <section class="card" aria-labelledby="install-h">
       <h3 id="install-h" class="card-label">This is a preview</h3>
@@ -136,6 +149,12 @@ export function renderSettings(root, onDataChange) {
   wireImport(root, onDataChange);
   wireReminder(root);
   showSpace(root);
+  root.querySelectorAll('[data-remove-kind]').forEach((btn) =>
+    btn.addEventListener('click', () => {
+      removeCustomKind(btn.dataset.removeKind);
+      renderSettings(root, onDataChange);
+      $('#reminder-time', root).focus();
+    }));
   root.querySelectorAll('[data-remove-person]').forEach((btn) =>
     btn.addEventListener('click', () => {
       removePerson(btn.dataset.removePerson);
