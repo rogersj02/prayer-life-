@@ -98,8 +98,10 @@ export default async (req: Request, context: Context) => {
   if (req.method === "GET") {
     const entry = await store.getWithMetadata(key, { type: "text" });
     if (entry === null) return reply({ error: "not_found" }, 404);
+    // Netlify's network replaces the ETag header with its own, so the copy's
+    // real version travels in x-vault-version as well.
     return new Response(entry.data, {
-      headers: { ...noStore, "content-type": "application/json", etag: entry.etag ?? "" },
+      headers: { ...noStore, "content-type": "application/json", etag: entry.etag ?? "", "x-vault-version": entry.etag ?? "" },
     });
   }
 
@@ -114,12 +116,14 @@ export default async (req: Request, context: Context) => {
     }
     if (!isEnvelope(parsed)) return reply({ error: "bad_request" }, 400);
 
-    const ifMatch = cleanEtag(req.headers.get("if-match"));
+    // x-vault-version is the version the phone last saw. If-Match is kept for
+    // older copies of the app, but Netlify's network can rewrite or drop it.
+    const ifMatch = req.headers.get("x-vault-version") || cleanEtag(req.headers.get("if-match"));
     const result = ifMatch
       ? await store.set(key, body, { onlyIfMatch: ifMatch })
       : await store.set(key, body, { onlyIfNew: true });
     if (!result.modified) return reply({ error: "conflict" }, 412);
-    return reply({ ok: true }, 200, result.etag ? { etag: result.etag } : {});
+    return reply({ ok: true }, 200, result.etag ? { etag: result.etag, "x-vault-version": result.etag } : {});
   }
 
   if (req.method === "DELETE") {

@@ -82,7 +82,10 @@ class SyncError extends Error {
 async function request(method, token, { body, etag, path = '' } = {}) {
   const headers = { authorization: `Bearer ${token}` };
   if (body) headers['content-type'] = 'application/json';
-  if (etag) headers['if-match'] = etag;
+  if (etag) {
+    headers['x-vault-version'] = etag; // the version the server reads
+    headers['if-match'] = etag;
+  }
   let res;
   try {
     res = await fetch(ENDPOINT + path, { method, headers, body: body ? JSON.stringify(body) : undefined, cache: 'no-store' });
@@ -94,6 +97,9 @@ async function request(method, token, { body, etag, path = '' } = {}) {
   if (!isOurs) throw new SyncError('unavailable', 'Cloud sync isn’t available at this web address.');
   return res;
 }
+
+/** The copy's version: Netlify's network rewrites ETag, so the server also sends it as x-vault-version. */
+const versionOf = (res) => res.headers.get('x-vault-version') || res.headers.get('etag');
 
 /** Download and decrypt. Returns { data, etag } or null if there is no copy yet. */
 async function download(secrets) {
@@ -108,7 +114,7 @@ async function download(secrets) {
   } catch {
     throw new SyncError('locked', 'The cloud copy couldn’t be unlocked with this passphrase.');
   }
-  return { data, etag: res.headers.get('etag') || null };
+  return { data, etag: versionOf(res) || null };
 }
 
 /** Encrypt and upload. Returns the new etag, or false if someone uploaded first. */
@@ -117,7 +123,7 @@ async function upload(secrets, data, etag) {
   if (res.status === 412) return false;
   if (res.status === 413) throw new SyncError('too_large', 'The journal is too large to sync.');
   if (!res.ok) throw new SyncError('server', 'Couldn’t save to the cloud. Will try again.');
-  return res.headers.get('etag') || '';
+  return versionOf(res) || '';
 }
 
 /* ---------- photos of handwritten pages ---------- */
