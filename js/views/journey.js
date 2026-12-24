@@ -16,7 +16,7 @@ import { renderCounsel } from './counsel.js';
 import { openShare } from './share.js';
 import { growthRibbon, seasonRibbon } from './flow.js';
 import { MOMENT_KINDS } from '../content.js';
-import { countKinds } from '../moment-kinds.js';
+import { countKinds, showedUpItems } from '../moment-kinds.js';
 
 /**
  * "How I showed up" this year. Each moment counts once in the total and once
@@ -139,7 +139,7 @@ export function render(root) {
       <div id="tally-detail" class="card tally-detail" role="region" aria-live="polite"${openTile ? '' : ' hidden'}></div>
     </section>
 
-    ${showedUpHtml(days.filter((d) => d.date >= start && d.date <= upTo).flatMap((d) => d.moments))}
+    ${showedUpHtml(days.filter((d) => d.date >= start && d.date <= upTo).flatMap(showedUpItems))}
 
     <section aria-labelledby="threads-label">
       <h2 class="section-label" id="threads-label">Threads</h2>

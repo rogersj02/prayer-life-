@@ -8,6 +8,7 @@
 
 import { formatTime } from '../dates.js';
 import { topicsOf } from '../threads.js';
+import { kindTags } from '../moment-kinds.js';
 import { findItem } from '../store.js';
 import { anotherEntryVerse, entryVerseBlock } from '../entry-verses.js';
 import { esc } from '../dom.js';
@@ -54,6 +55,7 @@ export function entryFold(e, date, { open = false, label = 'Journal', pages = []
           pages.length ? ` · 📷 ${pages.length} page${pages.length === 1 ? '' : 's'}` : ''}</span>
       </summary>
       <div class="entry-body">
+        ${e.kind ? `<p class="entry-kinds"><span class="muted small">How I showed up:</span> ${kindTags(e)}</p>` : ''}
         <p class="journal-entry-text">${esc(e.text.trim())}</p>
         ${pageThumbs(pages)}
         ${entryVerseBlock(e)}

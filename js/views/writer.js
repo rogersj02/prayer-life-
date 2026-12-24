@@ -9,6 +9,7 @@ import { addEntry, getDay, setPage, updateEntry } from '../store.js';
 import { dayKey, pickForDay } from '../dates.js';
 import { esc, $, flash, toast } from '../dom.js';
 import { entryFold } from './entry.js';
+import { kindChips, tickedKinds } from '../moment-kinds.js';
 import { hydrate, pageThumbs, renderPagesEditor, wireViewer } from './pages.js';
 
 const PROMPTS = [
@@ -58,6 +59,8 @@ export function renderWriter(box, { heading = 'Journal', onChange = () => {}, ju
         <textarea id="${prefix}-new" rows="6" placeholder="${esc(prompt)}"></textarea>
         <p class="muted small" data-writer-hint>It saves as you type. Tap Save when you’re done to file it.</p>
       </div>
+      <fieldset class="field writer-kinds"><legend>How did I show up? <span class="muted">(optional)</span></legend>
+        <div class="chips kind-chips" role="group">${kindChips()}</div></fieldset>
       <div class="writer-pages"></div>
       <div class="button-row writer-actions">
         <button type="button" class="btn btn-primary" data-save-entries>Save</button>
@@ -68,6 +71,7 @@ export function renderWriter(box, { heading = 'Journal', onChange = () => {}, ju
   const area = $(`#${prefix}-new`, box);
   const titleInput = $(`#${prefix}-title`, box);
   const status = $('[data-writer-status]', box);
+  const chips = $('.writer-kinds', box);
   let id = null;
   let timer = null;
 
@@ -75,13 +79,14 @@ export function renderWriter(box, { heading = 'Journal', onChange = () => {}, ju
     clearTimeout(timer);
     const text = area.value;
     const title = titleInput.value.trim();
+    const kinds = tickedKinds(chips);
     if (!id) {
       if (!text.trim()) return false;
-      id = addEntry(today, text, title).id;
+      id = addEntry(today, text, title, kinds).id;
       // Photos added before any writing belong to this entry.
       for (const p of getDay(today).pages) if (!p.filed && !p.entry) setPage(today, p.id, { entry: id });
     } else {
-      updateEntry(today, id, text, title);
+      updateEntry(today, id, text, title, kinds);
     }
     flash(status, 'Saving as you type…', 1200);
     onChange();
@@ -100,6 +105,8 @@ export function renderWriter(box, { heading = 'Journal', onChange = () => {}, ju
     timer = setTimeout(saveNow, 600);
   });
   titleInput.addEventListener('blur', () => { if (timer) saveNow(); });
+  // The choices wait for some writing, like the title.
+  chips.addEventListener('change', (ev) => { if (ev.target.matches('input[data-kind-chip]') && id) setTimeout(saveNow); }); // after the chip rules run
 
   // Save: file this entry as a card and give a fresh box.
   $('[data-save-entries]', box).addEventListener('click', () => {

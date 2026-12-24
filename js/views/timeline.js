@@ -13,7 +13,7 @@ import {
 } from '../store.js';
 import { collectEntries, findThreads } from '../threads.js';
 import { esc, $, flash, toast } from '../dom.js';
-import { countKinds } from '../moment-kinds.js';
+import { countKinds, showedUpItems } from '../moment-kinds.js';
 import { openEventEditor, seasonFields, stillGoingField, wireSeasonFields } from './edit.js';
 
 export const title = 'God showing up';
@@ -323,7 +323,7 @@ function travelCompare() {
     const g = groups[where(date)];
     g.noticed += day.noticed.length;
     g.prayed += day.prayed ? 1 : 0;
-    const tones = countKinds(day.moments).byTone; // a moment counts once in each group it touches
+    const tones = countKinds(showedUpItems(day)).byTone; // a moment counts once in each group it touches
     g.closed += tones.closed;
     g.open += tones.open;
     g.repents += day.repents.length;

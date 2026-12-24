@@ -789,6 +789,9 @@ dialog.photo-viewer .viewer-close { position: fixed; top: calc(env(safe-area-ins
 .btn-delete.armed { background: #9b2c1f; border-color: #9b2c1f; color: #fff; }
 .writer-saved { display: block; }
 .writer-title input { width: 100%; }
+.writer-kinds { border: 0; padding: 0; margin: 0 0 1rem; min-width: 0; }
+.writer-kinds legend { padding: 0; margin-bottom: 0.4rem; font-weight: 600; }
+.entry-kinds { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; margin: 0 0 0.5rem; }
 .journal-count-row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: .5rem; }
 .journal-count-row .result-count { margin: 0; }
 .tabbar a { font-size: 0.7rem; letter-spacing: 0; }

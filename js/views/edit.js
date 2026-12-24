@@ -8,7 +8,7 @@
  */
 
 import { DRIVERS, OTHER_PERSON, SEASONS } from '../content.js';
-import { kindChips, momentKinds, readKinds } from '../moment-kinds.js';
+import { kindChips, momentKinds, readKinds, tickedKinds } from '../moment-kinds.js';
 import { formatDay } from '../dates.js';
 import {
   allPeople, findItem, removeEntry, removeLifeEvent, removeMoment, removeNoticed, removeRepent, removeWork,
@@ -47,7 +47,7 @@ export function openEditor(id, onDone = () => {}) {
         if (!v('title').trim()) return 'Say what’s happening.';
         updateWork(date, id, { title: v('title'), context: v('context') });
       } else if (type === 'entries') {
-        updateEntry(date, id, v('text'), v('title').trim());
+        updateEntry(date, id, v('text'), v('title').trim(), tickedKinds(form));
       } else if (type === 'pages') {
         setPageText(date, id, v('text'));
       } else if (type === 'repents') {
@@ -210,7 +210,9 @@ function fields(type, item) {
       <div class="field"><label for="ed-title">Title <span class="muted">(optional, shows when it’s folded)</span></label>
         <input id="ed-title" name="title" type="text" maxlength="120" value="${esc(item.title || '')}"
           placeholder="${esc(entryHeading({ ...item, title: '' }))}"></div>
-      ${area('text', 'Entry', item.text, 8)}`;
+      ${area('text', 'Entry', item.text, 8)}
+      <fieldset class="field writer-kinds"><legend>How did I show up? <span class="muted">(optional)</span></legend>
+        <div class="chips kind-chips" role="group">${kindChips(item.kind ? momentKinds(item) : [])}</div></fieldset>`;
   }
   const label = { noticed: 'Where did God show up?', pages: 'What the page says' }[type];
   return area('text', label, item.text, type === 'entries' ? 8 : 4);

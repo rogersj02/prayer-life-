@@ -90,6 +90,16 @@ if (typeof document !== 'undefined') {
   });
 }
 
+/** The options ticked in a box, with no fallback: [] when none (for journal entries). */
+export function tickedKinds(box) {
+  return [...box.querySelectorAll('input[name="kinds"]:checked')].map((i) => i.value);
+}
+
+/** The moments and journal entries that answer "How did I show up?", to count together. */
+export function showedUpItems(day) {
+  return [...day.moments, ...day.entries.filter((e) => e.kind && e.text.trim())];
+}
+
 /** Every chosen option in a form (DEFAULT_KIND when none). */
 export function readKinds(form) {
   return cleanKinds([...form.querySelectorAll('input[name="kinds"]:checked')].map((i) => i.value));
