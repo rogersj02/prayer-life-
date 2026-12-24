@@ -15,6 +15,20 @@ export const PRAYER = {
   source: 'Yielding Prayer, Lectio 365, “Safe and Seen”',
 };
 
+/** The Suscipe, St. Ignatius's prayer of surrender. */
+export const SUSCIPE = {
+  stanzas: [
+    'Take, Lord, and receive all my liberty, my memory, my understanding, and my entire will, all I have and call my own.',
+    'You have given all to me. To you, Lord, I return it.',
+    'Everything is yours; do with it what you will.',
+    'Give me only your love and your grace, that is enough for me. Amen.',
+  ],
+  source: 'Suscipe, St. Ignatius of Loyola',
+};
+
+/** The morning prayers, taking turns one per day. */
+export const PRAYERS = [PRAYER, SUSCIPE];
+
 /** One question per day, rotating. */
 export const QUESTIONS = [
   'Does this person feel safer or more guarded after being with me?',

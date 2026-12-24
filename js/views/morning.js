@@ -4,7 +4,7 @@
  * today's question, and the prayers you're carrying (mark them answered).
  */
 
-import { PRAYER, QUESTIONS } from '../content.js';
+import { PRAYERS, QUESTIONS } from '../content.js';
 import { dayKey, formatDay, pickForDay, relativeDay } from '../dates.js';
 import {
   addPrayer, answerPrayer, listPrayers, listRepents, prayerRhythm, realDays, removePrayer, setPrayed,
@@ -20,6 +20,7 @@ export const title = 'Morning';
 export function render(root) {
   const today = dayKey();
   const question = pickForDay(QUESTIONS, today);
+  const prayer = pickForDay(PRAYERS, today);
 
   root.innerHTML = `
     ${flowBar('morning')}
@@ -30,9 +31,9 @@ export function render(root) {
 
     <figure class="prayer">
       <blockquote class="prayer-text">
-        ${PRAYER.stanzas.map((line) => `<p>${esc(line)}</p>`).join('')}
+        ${prayer.stanzas.map((line) => `<p>${esc(line)}</p>`).join('')}
       </blockquote>
-      <figcaption class="prayer-source">${esc(PRAYER.source)}</figcaption>
+      <figcaption class="prayer-source">${esc(prayer.source)}</figcaption>
     </figure>
 
     <div class="pray-action" id="pray-action"></div>
