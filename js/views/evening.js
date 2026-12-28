@@ -49,7 +49,7 @@ export function render(root) {
     <form class="card reflect-form" id="reflect-form">
       ${EVENING_PROMPTS.map((p) => `
         <div class="field">
-          <label for="reflect-${p.key}">${esc(p.label)}</label>
+          <label for="reflect-${p.key}">${esc(p.label)}${p.optional ? ' <span class="muted small">(optional)</span>' : ''}</label>
           <textarea id="reflect-${p.key}" name="${p.key}" rows="3">${esc(day.reflection[p.key])}</textarea>
         </div>`).join('')}
       <button type="submit" class="btn btn-primary btn-wide">Save</button>

@@ -132,7 +132,7 @@ export function momentKinds(m) {
 /** Evening reflection prompts. `key` is the storage field name. */
 export const EVENING_PROMPTS = [
   { key: 'safety', label: 'Where did I give safety today, and where did I find it?' },
-  { key: 'closed', label: 'Where did I close a door, or rush to fix?' },
+  { key: 'closed', label: 'Where did I struggle to show God’s love today?', optional: true },
   { key: 'melody', label: 'What did I notice about someone’s melody?' },
 ];
 
