@@ -8,7 +8,7 @@
 
 import { GRACE_KIND, MOMENT_KINDS, NEUTRAL_KIND, cleanKinds, momentKinds } from './content.js';
 import { esc } from './dom.js';
-import { addCustomKind } from './store.js';
+import { addCustomKind, writtenEntries } from './store.js';
 
 export { momentKinds };
 
@@ -97,7 +97,7 @@ export function tickedKinds(box) {
 
 /** The moments and journal entries that answer "How did I show up?", to count together. */
 export function showedUpItems(day) {
-  return [...day.moments, ...day.entries.filter((e) => e.kind && e.text.trim())];
+  return [...day.moments, ...writtenEntries(day).filter((e) => e.kind)];
 }
 
 /** Every chosen option in a form (DEFAULT_KIND when none). */

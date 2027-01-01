@@ -1,11 +1,13 @@
 /**
- * views/pages.js — photos of handwritten journal pages
- * Add a photo of today's handwritten page, type or paste what it says
+ * views/pages.js — handwritten journal pages
+ * Write a page on the screen (see ink.js) or add a photo of a paper one, type or paste what it says
  * (that's what search and the year's threads read), view it full size.
  * Used inside the Journal writing card and the Journal's day cards.
  */
 
-import { addPage, getDay, newId, removePage, setPageText } from '../store.js';
+import { addPage, findItem, getDay, newId, removeEntry, removePage, setPageText } from '../store.js';
+import { NEW_PAGE, getDraft, isInk } from '../ink.js';
+import { openInk } from './ink.js';
 import { compress, photosAvailable, putPhoto } from '../photos.js';
 import { forgetPhoto, loadPhoto, syncNow } from '../sync.js';
 import { formatTime } from '../dates.js';
@@ -28,31 +30,46 @@ export function renderPagesEditor(box, date, onChange = () => {}, entryId = () =
   const again = () => renderPagesEditor(box, date, onChange, entryId);
   box.innerHTML = `
     <div class="pages${pages.length ? ' pages-draft' : ''}">
-      ${pages.length ? `<p class="pages-draft-note">📎 ${pages.length === 1 ? 'This photo goes' : 'These photos go'} with the
+      ${pages.length ? `<p class="pages-draft-note">📎 ${pages.length === 1 ? 'This page goes' : 'These pages go'} with the
         entry you’re writing. Tap Save and ${pages.length === 1 ? 'it moves' : 'they move'} into that entry.</p>` : ''}
       ${pages.map((p) => `
         <div class="page-item" data-page="${esc(p.id)}">
-          <button type="button" class="page-thumb" data-view-photo="${esc(p.id)}" aria-label="View the page photo full size">
+          <button type="button" class="page-thumb" data-view-photo="${esc(p.id)}" aria-label="View the page full size">
             <img data-photo-id="${esc(p.id)}" alt="Handwritten page, ${esc(formatTime(p.at))}">
           </button>
           <div class="page-side">
-            <label for="pt-${esc(p.id)}" class="writer-time">Page photo for this entry, ${esc(formatTime(p.at))}</label>
+            <label for="pt-${esc(p.id)}" class="writer-time">${isInk(p.id) ? 'Handwritten page' : 'Page photo'} for this entry, ${esc(formatTime(p.at))}</label>
             <textarea id="pt-${esc(p.id)}" data-page-text="${esc(p.id)}" rows="3"
               placeholder="What it says (optional). This is what search and your threads read.">${esc(p.text)}</textarea>
-            <button type="button" class="link-button" data-remove-page="${esc(p.id)}">Remove photo</button>
+            ${isInk(p.id) ? `<button type="button" class="btn btn-quiet btn-small" data-ink-edit="${esc(p.id)}">✍️ Keep writing</button>` : ''}
+            <button type="button" class="link-button" data-remove-page="${esc(p.id)}">Remove ${isInk(p.id) ? 'page' : 'photo'}</button>
           </div>
         </div>`).join('')}
+      <div class="button-row">
+      <button type="button" class="btn btn-quiet" data-ink-new>✍️ ${pages.length ? 'Write another page' : 'Write by hand'}</button>
       <label class="btn btn-quiet file-button page-add">
-        📷 ${pages.length ? 'Add another page to this entry' : 'Add a photo of my handwritten page'}
+        📷 ${pages.length ? 'Add a page photo' : 'Add a photo of my handwritten page'}
         <input type="file" accept="image/*" class="visually-hidden" data-add-page>
       </label>
-      ${pages.length ? `<p class="muted small">Tip: on iPhone, open the photo in Photos, press and hold the handwriting
+      </div>
+      ${pages.some((p) => !isInk(p.id)) ? `<p class="muted small">Tip: on iPhone, open the photo in Photos, press and hold the handwriting
         to copy it, then paste it here.</p>` : ''}
       <p class="status" role="status" data-pages-status></p>
     </div>`;
 
   const status = $('[data-pages-status]', box);
+  const inner = box.firstElementChild; // listeners go here, so redrawing never doubles them
   hydrate(box);
+
+  // A page started and not finished (the app closed, say) is waiting.
+  getDraft(NEW_PAGE).then((d) => { if (d?.length) $('[data-ink-new]', inner).textContent = '✍️ Finish the page you started'; }).catch(() => {});
+  const saved = () => { again(); onChange(); };
+  inner.addEventListener('click', (e) => {
+    const more = e.target.closest('[data-ink-edit]');
+    if (!more && !e.target.closest('[data-ink-new]')) return;
+    e.preventDefault();
+    openInk({ date, entryId, pageId: more?.dataset.inkEdit || '', onSaved: saved });
+  });
 
   $('[data-add-page]', box).addEventListener('change', async (e) => {
     const file = e.target.files[0];
@@ -74,7 +91,7 @@ export function renderPagesEditor(box, date, onChange = () => {}, entryId = () =
   });
 
   const timers = new Map();
-  box.addEventListener('input', (e) => {
+  inner.addEventListener('input', (e) => {
     const id = e.target.dataset?.pageText;
     if (!id) return;
     clearTimeout(timers.get(id));
@@ -84,14 +101,14 @@ export function renderPagesEditor(box, date, onChange = () => {}, entryId = () =
       onChange();
     }, 600));
   });
-  box.addEventListener('focusout', (e) => {
+  inner.addEventListener('focusout', (e) => {
     const id = e.target.dataset?.pageText;
     if (!id) return;
     clearTimeout(timers.get(id));
     setPageText(date, id, e.target.value);
   });
 
-  box.addEventListener('click', async (e) => {
+  inner.addEventListener('click', async (e) => {
     const rm = e.target.closest('[data-remove-page]');
     if (rm) {
       if (rm.dataset.armed !== 'yes') {
@@ -103,7 +120,7 @@ export function renderPagesEditor(box, date, onChange = () => {}, entryId = () =
       removePage(date, id);
       await forgetPhoto(id);
       again();
-      flash($('[data-pages-status]', box), 'Photo removed.');
+      flash($('[data-pages-status]', box), 'Page removed.');
       onChange();
     }
   });
@@ -123,10 +140,26 @@ export function pageThumbs(pages) {
           <figcaption>
             <span class="muted small">Handwritten page, ${esc(formatTime(p.at))}</span>
             ${p.text.trim() ? `<span class="journal-entry-text">${esc(p.text.trim())}</span>` : ''}
+            ${isInk(p.id) ? `<button type="button" class="link-button edit-link" data-ink-edit="${esc(p.id)}">Keep writing</button>` : ''}
             <button type="button" class="link-button edit-link" data-edit-item="${esc(p.id)}">${p.text.trim() ? 'Edit text' : 'Add what it says'}</button>
           </figcaption>
         </figure>`).join('')}
     </div>`;
+}
+
+/** Remove a page and its picture, here and in the cloud. */
+export function deletePage(date, id) {
+  removePage(date, id);
+  forgetPhoto(id);
+}
+
+/** Delete an entry. One that is only handwriting takes its pages with it. */
+export function deleteEntry(date, id) {
+  const found = findItem(id);
+  if (found && !found.item.text.trim()) {
+    getDay(date).pages.filter((p) => p.entry === id).forEach((p) => deletePage(date, p.id));
+  }
+  removeEntry(date, id);
 }
 
 const urls = new Map();

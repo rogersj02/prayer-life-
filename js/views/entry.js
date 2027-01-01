@@ -12,6 +12,7 @@ import { kindTags } from '../moment-kinds.js';
 import { findItem } from '../store.js';
 import { anotherEntryVerse, entryVerseBlock } from '../entry-verses.js';
 import { esc } from '../dom.js';
+import { isInk } from '../ink.js';
 import { pageThumbs } from './pages.js';
 
 // "Another verse" inside any entry, on any screen: swap in the next fitting verse.
@@ -32,6 +33,7 @@ document.addEventListener('click', (ev) => {
 export function entryHeading(e) {
   const title = (e.title || '').trim();
   if (title) return title;
+  if (!e.text.trim()) return 'Handwritten entry';
   const first = e.text.trim().split(/\n|(?<=[.!?])\s/)[0].trim();
   if (first.length <= 60) return first || 'Untitled entry';
   const cut = first.slice(0, 60);
@@ -52,11 +54,11 @@ export function entryFold(e, date, { open = false, label = 'Journal', pages = []
         <span class="entry-head">${esc(entryHeading(e))}</span>
         <span class="entry-sub muted small">${esc(label)} · <time datetime="${esc(e.at)}">${esc(formatTime(e.at))}</time>${
           topics.length ? ` · ${topics.map(esc).join(', ')}` : ''}${
-          pages.length ? ` · 📷 ${pages.length} page${pages.length === 1 ? '' : 's'}` : ''}</span>
+          pages.length ? ` · ${pages.some((p) => isInk(p.id)) ? '✍️' : '📷'} ${pages.length} page${pages.length === 1 ? '' : 's'}` : ''}</span>
       </summary>
       <div class="entry-body">
         ${e.kind ? `<p class="entry-kinds"><span class="muted small">How I showed up:</span> ${kindTags(e)}</p>` : ''}
-        <p class="journal-entry-text">${esc(e.text.trim())}</p>
+        ${e.text.trim() ? `<p class="journal-entry-text">${esc(e.text.trim())}</p>` : ''}
         ${pageThumbs(pages)}
         ${entryVerseBlock(e)}
         <div class="entry-actions">

@@ -41,7 +41,8 @@ export function exportMarkdown() {
     }
 
     for (const pg of day.pages) {
-      out.push(`_Handwritten page (photo), ${formatTime(pg.at)}_`, '', pg.text.trim() || '_(photo only)_', '');
+      const named = day.entries.find((e) => e.id === pg.entry)?.title;
+      out.push(`_Handwritten page (photo)${named ? `, “${named}”` : ''}, ${formatTime(pg.at)}_`, '', pg.text.trim() || '_(photo only)_', '');
     }
     const written = day.entries.filter((e) => e.text.trim());
     if (written.length) {

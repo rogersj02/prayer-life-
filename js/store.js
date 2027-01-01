@@ -941,6 +941,21 @@ export function removePage(date, id) {
   save();
 }
 
+/** Swap in a newer picture of the same page (after writing more on it), keeping its words, time and entry. */
+export function replacePage(date, oldId, id) {
+  const day = state.days[date];
+  const old = day?.pages.find((p) => p.id === oldId);
+  if (!old) return;
+  day.pages = day.pages.map((p) => (p === old ? { ...old, id, changed: Date.now() } : p));
+  if (!day.removed.includes(oldId)) day.removed.push(oldId);
+  save();
+}
+
+/** Entries with something in them: typed words, or handwritten pages that belong to them. */
+export function writtenEntries(day) {
+  return day.entries.filter((e) => e.text.trim() || day.pages.some((p) => p.entry === e.id));
+}
+
 /** Ids of every page photo still in the journal (for syncing images). */
 export function allPageIds() {
   return Object.values(state.days).flatMap((d) => d.pages.map((p) => p.id));

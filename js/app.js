@@ -21,7 +21,8 @@ import { scheduleReminder } from './reminders.js';
 import { startSync } from './sync.js';
 import { dayKey } from './dates.js';
 import { openEditor } from './views/edit.js';
-import { removeEntry } from './store.js';
+import { deleteEntry } from './views/pages.js';
+import { inkOpen, openInk } from './views/ink.js';
 import { toast } from './dom.js';
 
 const ROUTES = { home, pray: morning, carry: today, work, reflect: evening, journal, journey, repair, timeline, dwell };
@@ -94,6 +95,14 @@ document.addEventListener('click', (e) => {
   openEditor(btn.dataset.editItem, redraw);
 });
 
+// "Keep writing" on a saved handwritten page (the writing card handles its own).
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-ink-edit]');
+  if (!btn || e.defaultPrevented) return;
+  let saved = false;
+  openInk({ pageId: btn.dataset.inkEdit, onSaved: (id) => { saved ||= Boolean(id); if (saved) redraw(); } });
+});
+
 // Delete beside a journal entry: tap once to arm, again to delete.
 document.addEventListener('click', (e) => {
   const btn = e.target.closest('[data-delete-entry]');
@@ -111,7 +120,7 @@ document.addEventListener('click', (e) => {
     }, 4000);
     return;
   }
-  removeEntry(btn.dataset.date, btn.dataset.deleteEntry);
+  deleteEntry(btn.dataset.date, btn.dataset.deleteEntry);
   toast('Entry deleted');
   redraw();
 });
@@ -126,7 +135,7 @@ subscribe(() => {
 
 /** If the app was left open overnight, refresh so "today" is really today. */
 function checkNewDay() {
-  if (dayKey() !== currentDay) {
+  if (dayKey() !== currentDay && !inkOpen()) { // not while writing by hand
     currentDay = dayKey();
     show();
   }
@@ -149,7 +158,7 @@ function watchHostBadge() {
  */
 function refreshFromCloud() {
   const typing = main.contains(document.activeElement) && document.activeElement.matches('input, textarea, select');
-  if (!typing) {
+  if (!typing && !inkOpen()) {
     const y = window.scrollY;
     firstRender = true; // redraw quietly: no focus jump
     show();

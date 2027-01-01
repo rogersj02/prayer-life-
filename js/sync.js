@@ -146,7 +146,7 @@ async function syncPhotos() {
       continue;
     }
     if (rec.uploaded || sent >= PHOTOS_PER_SYNC) continue;
-    const body = await seal({ type: rec.blob.type || 'image/jpeg', data: await blobToBase64(rec.blob) }, config.key);
+    const body = await seal({ type: rec.blob.type || 'image/jpeg', data: await blobToBase64(rec.blob), ...(rec.ink ? { ink: rec.ink } : {}) }, config.key);
     const res = await request('PUT', config.token, { body, path: `/photos/${rec.id}` });
     if (res.status === 413) continue; // too big to sync; it stays on this phone
     if (!res.ok) throw new SyncError('server', 'Couldn’t save a photo to the cloud. Will try again.');
@@ -166,7 +166,7 @@ async function clearPhotos(before) {
   let cleared = 0;
   for (const rec of await allPhotos()) {
     if (!rec.uploaded) continue;
-    if (!rec.saved) { await putPhoto(rec.id, rec.blob, true); continue; } // older record: start its clock now
+    if (!rec.saved) { await putPhoto(rec.id, rec.blob, true, Date.now(), rec.ink); continue; } // older record: start its clock now
     if (rec.saved < before) { await deletePhoto(rec.id); cleared += 1; }
   }
   return cleared;
@@ -196,9 +196,9 @@ export async function loadPhoto(id) {
   try {
     const res = await request('GET', config.token, { path: `/photos/${id}` });
     if (!res.ok) return null;
-    const { type, data } = await open(await res.json(), config.key);
+    const { type, data, ink } = await open(await res.json(), config.key);
     const blob = base64ToBlob(data, type);
-    await putPhoto(id, blob, true);
+    await putPhoto(id, blob, true, Date.now(), ink);
     return blob;
   } catch {
     return null;

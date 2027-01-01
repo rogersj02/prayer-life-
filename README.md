@@ -83,6 +83,11 @@ Sync needs the small function in `netlify/functions/vault.mts`, which stores dat
 
 ## Handwritten pages
 
+Tap **✍️ Write by hand** in the writing card for a full-screen sheet of lined paper. The Pencil writes and a finger
+scrolls; tap **Finger scrolls** to let a finger write too. Pages save after every stroke. **Done** puts the page with the
+entry, **Next page** does the same and gives you a fresh one, and **Keep writing** opens a saved page again. An entry can
+be typed, handwritten, or both. Each page is kept as a picture plus its strokes, encrypted and synced like a photo.
+
 In the Journal writer, tap **📷 Add a photo of my handwritten page**. The photo belongs to the entry you're writing: it sits in a dashed box marked “goes with the entry you're writing”, and when you tap Save it moves into that entry's card (its heading shows “📷 1 page”). A photo saved with no writing is kept as a page on its own. Photos are shrunk and kept on the phone
 (IndexedDB); with cloud sync on, each is encrypted before upload. Type or paste what the page says (iPhone Live
 Text works well) and it joins search, threads and Your year like any other entry.

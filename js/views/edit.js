@@ -11,12 +11,13 @@ import { DRIVERS, OTHER_PERSON, SEASONS } from '../content.js';
 import { kindChips, momentKinds, readKinds, tickedKinds } from '../moment-kinds.js';
 import { formatDay } from '../dates.js';
 import {
-  allPeople, findItem, removeEntry, removeLifeEvent, removeMoment, removeNoticed, removeRepent, removeWork,
+  allPeople, findItem, removeLifeEvent, removeMoment, removeNoticed, removeRepent, removeWork,
   setPageText, updateEntry, updateLifeEvent, updateMoment, updateNoticed, updateRepent, updateWork,
 } from '../store.js';
 import { esc, toast } from '../dom.js';
 import { handoff as repentHandoff } from './repair.js';
 import { entryHeading } from './entry.js';
+import { deleteEntry, deletePage } from './pages.js';
 
 const TITLES = {
   moments: 'Edit moment', noticed: 'Edit note', work: 'Edit work event', entries: 'Edit journal entry',
@@ -33,7 +34,7 @@ export function openEditor(id, onDone = () => {}) {
     title: TITLES[type],
     sub: formatDay(date),
     body: fields(type, item),
-    canRemove: type !== 'pages',
+    canRemove: true,
     canMove: MOVABLE.has(type),
     onSave(form) {
       const v = (n) => form.elements[n]?.value ?? '';
@@ -62,7 +63,7 @@ export function openEditor(id, onDone = () => {}) {
       return null;
     },
     onRemove() {
-      ({ moments: removeMoment, noticed: removeNoticed, work: removeWork, entries: removeEntry, repents: removeRepent })[type](date, id);
+      ({ moments: removeMoment, noticed: removeNoticed, work: removeWork, entries: deleteEntry, pages: deletePage, repents: removeRepent })[type](date, id);
       toast('Removed');
       onDone();
     },

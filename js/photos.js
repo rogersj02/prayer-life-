@@ -46,10 +46,11 @@ export function photosAvailable() {
 
 /**
  * Save an image Blob. `uploaded` says whether the cloud already has it;
- * `saved` is when it was last put on this phone (to clear old copies).
+ * `saved` is when it was last put on this phone (to clear old copies);
+ * `ink` is the strokes of a page written in the app (see ink.js).
  */
-export function putPhoto(id, blob, uploaded = false, saved = Date.now()) {
-  return run('readwrite', (s) => s.put({ id, blob, uploaded, saved }));
+export function putPhoto(id, blob, uploaded = false, saved = Date.now(), ink = undefined) {
+  return run('readwrite', (s) => s.put({ id, blob, uploaded, saved, ...(ink ? { ink } : {}) }));
 }
 
 /** The stored record { id, blob, uploaded, saved }, or undefined. */
@@ -62,7 +63,7 @@ export function deletePhoto(id) {
 }
 
 export function markUploaded(id) {
-  return getPhoto(id).then((rec) => (rec ? putPhoto(id, rec.blob, true, rec.saved) : undefined));
+  return getPhoto(id).then((rec) => (rec ? putPhoto(id, rec.blob, true, rec.saved, rec.ink) : undefined));
 }
 
 /** Every stored record (used by sync to find photos still to upload). */

@@ -10,7 +10,7 @@
 
 import { DRIVERS, EVENING_PROMPTS, REPAIR_STATUS } from '../content.js';
 import { formatDay, relativeDay } from '../dates.js';
-import { listDays, peopleInJournal, tripDays } from '../store.js';
+import { listDays, peopleInJournal, tripDays, writtenEntries } from '../store.js';
 import { esc, $ } from '../dom.js';
 import { momentItem } from './today.js';
 import { kindsText } from '../moment-kinds.js';
@@ -218,7 +218,7 @@ let searching = false;
 function dayIndex(day, entries, reflections) {
   const n = (count, one, many = `${one}s`) => (count ? `${count} ${count === 1 ? one : many}` : '');
   const rest = [
-    n(day.pages.length, 'page photo'),
+    n(day.pages.length, 'handwritten page'),
     n(day.moments.length, 'moment'),
     n(day.noticed.length, 'God showed up', 'God showed up'),
     n(day.work.length, 'work event'),
@@ -232,7 +232,7 @@ function dayIndex(day, entries, reflections) {
 
 function dayCard(day) {
   const reflections = EVENING_PROMPTS.filter((p) => day.reflection[p.key].trim());
-  const entries = day.entries.filter((e) => e.text.trim());
+  const entries = writtenEntries(day);
   const open = searching || opened.has(day.date) || day.date === dayKey();
   const q = filters.query.trim().toLowerCase();
   return `
